@@ -55,6 +55,10 @@ npm run cf:build
 npm run cf:deploy
 ```
 
+## 线上音源说明
+
+Cloudflare Workers 出口在海外，国内平台会限制；纯 Workers 部署下「搜索 / 榜单 / 歌词」可用，但播放音源不稳定。在国内网络机器上启用可选的中转代理即可恢复完整能力，见 [docs/PROXY-SETUP.md](./docs/PROXY-SETUP.md)。
+
 ## 免责声明
 
 见 [DISCLAIMER.md](./DISCLAIMER.md)。仅供学习研究，不用于商业用途。

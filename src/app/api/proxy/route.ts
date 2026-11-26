@@ -24,13 +24,19 @@ export async function GET(request: Request): Promise<Response> {
     const source = resolved.source;
     // 上游偶有返回 http 直链；Workers 与浏览器均要求 https，统一升级
     const upstreamUrl = source.url.replace(/^http:\/\//, 'https://');
-    const upstream = await fetch(upstreamUrl, {
-      headers: {
-        'User-Agent': source.userAgent ?? 'Mozilla/5.0',
-        ...(source.headers ?? {}),
-        ...(request.headers.get('range') ? { Range: request.headers.get('range')! } : {}),
-      },
-    });
+    const audioHeaders: Record<string, string> = {
+      'User-Agent': source.userAgent ?? 'Mozilla/5.0',
+      ...(source.headers ?? {}),
+      ...(request.headers.get('range') ? { Range: request.headers.get('range')! } : {}),
+    };
+    const proxy = process.env.UPSTREAM_PROXY;
+    const upstream = proxy !== undefined && proxy !== ''
+      ? await fetch(proxy, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: upstreamUrl, method: 'GET', headers: audioHeaders, timeoutMs: 30000 }),
+        })
+      : await fetch(upstreamUrl, { headers: audioHeaders });
     if (!upstream.ok && upstream.status !== 206) {
       return new Response('upstream audio error: ' + upstream.status, { status: 502 });
     }

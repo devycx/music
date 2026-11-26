@@ -67,15 +67,27 @@ export async function fetchText(url: string, opts: FetchOptions = {}): Promise<s
   const retries = opts.retries ?? 2;
   let lastError = new FetchError('upstream failed');
 
+  const method = opts.method ?? 'GET';
+  const headers = { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', ...(opts.headers ?? {}) };
+  // 可选：经国内网络中转（Workers 海外出口会被国内平台拒绝）
+  const proxy = process.env.UPSTREAM_PROXY;
+
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
-      const response = await fetch(target.toString(), {
-        method: opts.method ?? 'GET',
-        headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', ...(opts.headers ?? {}) },
-        body: opts.body,
-        signal: AbortSignal.timeout(timeoutMs),
-        redirect: 'follow',
-      });
+      const response = proxy !== undefined && proxy !== ''
+        ? await fetch(proxy, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: target.toString(), method, headers, body: opts.body, timeoutMs }),
+            signal: AbortSignal.timeout(timeoutMs + 5000),
+          })
+        : await fetch(target.toString(), {
+            method,
+            headers,
+            body: opts.body,
+            signal: AbortSignal.timeout(timeoutMs),
+            redirect: 'follow',
+          });
       if (response.ok) return await response.text();
       const error = new FetchError('upstream status ' + response.status, response.status);
       if (response.status < 500 && response.status !== 429) throw error;
