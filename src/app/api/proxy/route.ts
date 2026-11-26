@@ -1,0 +1,49 @@
+/**
+ * 音频流代理：用插件返回的 headers（Referer / Cookie / UA）转发上游音源。
+ * 播放器只请求本站 /api/proxy，避开防盗链与混合内容限制。
+ */
+import { resolveMedia } from '@/core/service';
+import { isPlatform, isQuality } from '@/core/model';
+import { bad, fail } from '@/lib/respond';
+
+export async function GET(request: Request): Promise<Response> {
+  const params = new URL(request.url).searchParams;
+  const platform = params.get('platform');
+  const id = (params.get('id') ?? '').trim();
+  const quality = params.get('quality') ?? 'standard';
+  if (!isPlatform(platform) || id === '' || !isQuality(quality)) return bad('参数无效');
+
+  try {
+    const resolved = await resolveMedia(platform, id, quality, {
+      title: params.get('title') ?? undefined,
+      artist: params.get('artist') ?? undefined,
+      duration: Number(params.get('duration') ?? '0') || undefined,
+    });
+    if (resolved === null) return new Response('no available source', { status: 410 });
+
+    const source = resolved.source;
+    // 上游偶有返回 http 直链；Workers 与浏览器均要求 https，统一升级
+    const upstreamUrl = source.url.replace(/^http:\/\//, 'https://');
+    const upstream = await fetch(upstreamUrl, {
+      headers: {
+        'User-Agent': source.userAgent ?? 'Mozilla/5.0',
+        ...(source.headers ?? {}),
+        ...(request.headers.get('range') ? { Range: request.headers.get('range')! } : {}),
+      },
+    });
+    if (!upstream.ok && upstream.status !== 206) {
+      return new Response('upstream audio error: ' + upstream.status, { status: 502 });
+    }
+
+    const headers = new Headers();
+    headers.set('Content-Type', upstream.headers.get('content-type') ?? 'audio/mpeg');
+    const range = upstream.headers.get('content-range');
+    if (range !== null) headers.set('Content-Range', range);
+    headers.set('Accept-Ranges', 'bytes');
+    headers.set('Cache-Control', 'private, max-age=300');
+    headers.set('X-Audio-Source', resolved.from);
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch (err) {
+    return fail(err);
+  }
+}

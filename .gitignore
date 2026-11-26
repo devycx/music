@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.tmp/
+out/
+*.tsbuildinfo
+.env
+.env.local
+.dev.vars
+.DS_Store
+npm-debug.log*

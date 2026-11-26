@@ -1,0 +1,168 @@
+/**
+ * 统一服务层：聚合多插件，对外提供站点唯一的业务入口。
+ * 换源（alternative plugin）在此实现：本平台解析失败时，跨平台按曲名/歌手/时长匹配替代音源。
+ */
+import './plugin/builtin';
+import { emptyPaged, PLATFORMS } from './model';
+import type { MediaSource, MediaType, Paged, Platform, Quality, SearchResult, Song } from './model';
+import { getPlugin, listPlugins, pluginsWithAbility } from './plugin/registry';
+import type { Plugin } from './plugin/types';
+import { hasAbility } from './plugin/types';
+import { PluginWrapper } from './plugin/wrapper';
+
+function wrapperOf(platform: Platform): PluginWrapper | null {
+  const plugin = getPlugin(platform);
+  return plugin === undefined ? null : new PluginWrapper(plugin);
+}
+
+function normalizeTitle(value: string): string {
+  return value.toLowerCase().replace(/[\s（）()【】\[\]-]/g, '');
+}
+
+export async function search(query: string, type: MediaType, page: number, platform?: Platform): Promise<SearchResult> {
+  const targets = platform !== undefined
+    ? [platform]
+    : pluginsWithAbility('search')
+        .filter((plugin) => plugin.supportedSearchType === undefined || plugin.supportedSearchType.includes(type))
+        .map((plugin) => plugin.platform);
+
+  const result: SearchResult = {
+    music: emptyPaged(),
+    album: emptyPaged(),
+    artist: emptyPaged(),
+    playlist: emptyPaged(),
+  };
+  const failed: Platform[] = [];
+
+  const settled = await Promise.allSettled(
+    targets.map(async (target) => {
+      const wrapper = wrapperOf(target);
+      if (wrapper === null) throw new Error('plugin not found: ' + target);
+      return wrapper.search(query, page, type) as Promise<Paged<any>>;
+    })
+  );
+
+  settled.forEach((item, index) => {
+    const target = targets[index];
+    if (item.status === 'fulfilled') {
+      const pageData = item.value;
+      const slot = result[type] as Paged<any>;
+      slot.data.push(...pageData.data);
+      slot.total = (slot.total ?? 0) + (pageData.total ?? pageData.data.length);
+      slot.isEnd = slot.isEnd && pageData.isEnd;
+      if (pageData.failed !== undefined) failed.push(...pageData.failed);
+    } else {
+      failed.push(target);
+    }
+  });
+
+  result[type].failed = failed;
+  return result;
+}
+
+export async function getRankList(platform?: Platform) {
+  const targets = platform !== undefined ? [platform] : pluginsWithAbility('getTopLists').map((plugin) => plugin.platform);
+  const settled = await Promise.allSettled(
+    targets.map(async (target) => (wrapperOf(target) as PluginWrapper).getTopLists())
+  );
+  const ranks = [];
+  for (const item of settled) {
+    if (item.status === 'fulfilled') ranks.push(...item.value);
+  }
+  return ranks;
+}
+
+export async function getRankDetail(platform: Platform, id: string, page: number): Promise<Paged<Song>> {
+  const wrapper = wrapperOf(platform);
+  if (wrapper === null || !hasAbility(wrapper.plugin, 'getTopListDetail')) return emptyPaged();
+  return wrapper.getTopListDetail({ id, platform, title: '' }, page);
+}
+
+export async function getPlaylist(platform: Platform, id: string, page: number) {
+  const wrapper = wrapperOf(platform);
+  if (wrapper === null || !hasAbility(wrapper.plugin, 'getPlaylistInfo')) return { playlist: undefined, music: emptyPaged<Song>() };
+  return wrapper.getPlaylistInfo({ id, platform, title: '' }, page);
+}
+
+export async function getAlbum(platform: Platform, id: string, page: number) {
+  const wrapper = wrapperOf(platform);
+  if (wrapper === null || !hasAbility(wrapper.plugin, 'getAlbumInfo')) return { album: undefined, music: emptyPaged<Song>() };
+  return wrapper.getAlbumInfo({ id, platform, title: '', artist: '' }, page);
+}
+
+export async function getArtist(platform: Platform, id: string, page: number, type: MediaType) {
+  const wrapper = wrapperOf(platform);
+  if (wrapper === null || !hasAbility(wrapper.plugin, 'getArtistWorks')) return emptyPaged();
+  return wrapper.getArtistWorks({ id, platform, name: '' }, page, type);
+}
+
+export async function getLyric(platform: Platform, id: string, hint?: { title?: string; artist?: string }) {
+  const wrapper = wrapperOf(platform);
+  if (wrapper === null || !hasAbility(wrapper.plugin, 'getLyric')) return null;
+  const song: Song = {
+    id,
+    platform,
+    title: hint?.title ?? '',
+    artist: hint?.artist ?? '',
+    duration: 0,
+  };
+  return wrapper.getLyric(song);
+}
+
+/** 解析播放源：本平台优先，失败则跨平台换源 */
+export async function resolveMedia(
+  platform: Platform,
+  id: string,
+  quality: Quality,
+  hint?: { title?: string; artist?: string; duration?: number }
+): Promise<{ source: MediaSource; from: Platform } | null> {
+  const song: Song = {
+    id,
+    platform,
+    title: hint?.title ?? '',
+    artist: hint?.artist ?? '',
+    duration: hint?.duration ?? 0,
+  };
+
+  const own = wrapperOf(platform);
+  if (own !== null) {
+    const source = await own.getMediaSource(song, quality).catch(() => null);
+    if (source !== null) return { source, from: platform };
+  }
+
+  // alternative plugin：按曲名 + 歌手 + 时长匹配可播放的替代源
+  const title = normalizeTitle(song.title);
+  const candidates: Plugin[] = listPlugins().filter(
+    (plugin) =>
+      plugin.platform !== platform &&
+      hasAbility(plugin, 'search') &&
+      hasAbility(plugin, 'getMediaSource') &&
+      (plugin.supportedSearchType === undefined || plugin.supportedSearchType.includes('music'))
+  );
+  for (const candidate of candidates) {
+    try {
+      const wrapper = new PluginWrapper(candidate);
+      const searched = await wrapper.search(`${song.artist} ${song.title}`.trim(), 1, 'music');
+      const match =
+        searched.data.find((item: Song) => {
+          const sameTitle = title === '' || normalizeTitle(item.title) === title;
+          const sameDuration = song.duration === 0 || Math.abs(item.duration - song.duration) <= 3;
+          return sameTitle && sameDuration;
+        }) ?? searched.data[0];
+      if (match === undefined) continue;
+      const source = await wrapper.getMediaSource(match as Song, quality);
+      if (source !== null) return { source, from: candidate.platform };
+    } catch {
+      /* 换源失败，试下一个插件 */
+    }
+  }
+  return null;
+}
+
+export function supportedPlatforms(): Platform[] {
+  return PLATFORMS.filter((platform) => getPlugin(platform) !== undefined);
+}
+
+export function pluginMeta() {
+  return listPlugins().map((plugin) => ({ platform: plugin.platform, name: plugin.name }));
+}
