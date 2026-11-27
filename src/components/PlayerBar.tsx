@@ -41,7 +41,7 @@ function LyricPanel() {
     activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [active]);
 
-  if (lines.length === 0) return <div className="py-10 text-center text-sm text-faint">暂无歌词</div>;
+  if (lines.length === 0) return <div className="py-10 text-center text-body text-faint">暂无歌词</div>;
 
   return (
     <div className="h-[420px] overflow-y-auto px-5 py-4">
@@ -49,7 +49,7 @@ function LyricPanel() {
         <div
           key={`${line.time}-${index}`}
           ref={index === active ? activeRef : undefined}
-          className={`py-2 text-center text-sm transition-all ${index === active ? 'font-semibold text-accent' : 'text-faint'}`}
+          className={`py-2 text-center text-sm transition-colors duration-200 ${index === active ? 'font-semibold text-accent' : 'text-faint'}`}
         >
           {line.text}
         </div>
@@ -66,16 +66,18 @@ export default function PlayerBar() {
 
   if (current === null) return null;
 
+  const progressPercent = duration > 0 ? Math.min((currentTime / duration) * 100, 100) : 0;
+
   return (
     <>
       {showLyric && (
-        <aside className="fixed bottom-24 right-4 z-50 w-[min(90vw,380px)] animate-slide-up overflow-hidden rounded-2xl border border-line bg-surface/95 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between border-b border-line/70 px-5 py-3">
+        <aside className="fixed bottom-36 right-4 z-50 w-[min(90vw,380px)] animate-slide-up overflow-hidden rounded-xl border border-line bg-card shadow-card-hover backdrop-blur-xl lg:bottom-24">
+          <div className="flex items-center justify-between border-b border-line/60 px-5 py-3">
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{current.title}</div>
-              <div className="truncate text-xs text-muted">{songSubtitle(current)}</div>
+              <div className="truncate text-meta text-muted">{songSubtitle(current)}</div>
             </div>
-            <button onClick={toggleLyric} aria-label="关闭歌词" className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-content">
+            <button onClick={toggleLyric} aria-label="关闭歌词" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content">
               <Icon name="close" />
             </button>
           </div>
@@ -83,37 +85,54 @@ export default function PlayerBar() {
         </aside>
       )}
 
-      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-line/70 bg-surface/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-6xl items-center gap-3 px-3 sm:gap-4 sm:px-6">
-          <button onClick={toggleLyric} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label="查看歌词">
+      {/* Apple 式底部细条：移动端位于 tab bar 之上，桌面端贴底 */}
+      <div className="fixed bottom-14 left-0 right-0 z-40 border-t border-line/70 bg-card/92 backdrop-blur-xl lg:bottom-0">
+        {/* 移动端顶部细进度线 */}
+        <div
+          className="absolute inset-x-0 top-0 h-[2px] md:hidden"
+          style={{ background: `linear-gradient(to right, rgb(var(--c-accent)) ${progressPercent}%, rgb(var(--c-line)) ${progressPercent}%)` }}
+          aria-hidden="true"
+        />
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:gap-4 lg:px-10">
+          <button onClick={toggleLyric} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left" aria-label="查看歌词">
             {current.artwork ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={current.artwork} alt="" className={`h-12 w-12 shrink-0 rounded-lg object-cover ${playing ? 'ring-1 ring-accent/50' : ''}`} />
+              <img
+                src={current.artwork}
+                alt=""
+                className={`h-11 w-11 shrink-0 rounded-md object-cover ${playing ? 'ring-2 ring-accent/50' : 'ring-1 ring-line/70'}`}
+              />
             ) : (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-hover text-faint">♪</div>
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-hover text-faint">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="7.5" cy="17" r="2.4" fill="currentColor" stroke="none" />
+                  <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
+                  <path d="M9.9 17V5.8l9-1.8V15" />
+                </svg>
+              </div>
             )}
             <div className="min-w-0">
               <div className="truncate text-sm font-medium" title={current.title}>{current.title}</div>
-              <div className="truncate text-xs text-muted">{songSubtitle(current)}</div>
+              <div className="truncate text-meta text-muted">{songSubtitle(current)}</div>
             </div>
           </button>
 
-          <div className="flex shrink-0 items-center gap-1">
-            <button onClick={prev} aria-label="上一首" className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-content sm:block"><Icon name="prev" /></button>
-            <button onClick={toggle} aria-label={playing ? '暂停' : '播放'} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-page transition-colors hover:bg-accent-hover">
-              {loading ? <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-page/30 border-t-page" /> : <Icon name={playing ? 'pause' : 'play'} />}
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <button onClick={prev} aria-label="上一首" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content"><Icon name="prev" /></button>
+            <button onClick={toggle} aria-label={playing ? '暂停' : '播放'} className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-white transition-colors duration-150 hover:bg-accent-hover">
+              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Icon name={playing ? 'pause' : 'play'} />}
             </button>
-            <button onClick={next} aria-label="下一首" className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-content sm:block"><Icon name="next" /></button>
+            <button onClick={next} aria-label="下一首" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content"><Icon name="next" /></button>
           </div>
 
           <div className="hidden flex-1 items-center gap-2 md:flex">
-            <span className="w-10 text-right text-xs tabular-nums text-faint">{formatDuration(currentTime)}</span>
+            <span className="w-10 text-right text-meta tabular-nums text-faint">{formatDuration(currentTime)}</span>
             <input
               type="range" min={0} max={duration || 1} step={1} value={Math.min(currentTime, duration || 1)}
               onChange={(event) => seek(Number(event.target.value))} aria-label="播放进度"
               className="h-1 w-full cursor-pointer appearance-none rounded-full bg-line"
             />
-            <span className="w-10 text-xs tabular-nums text-faint">{formatDuration(duration)}</span>
+            <span className="w-10 text-meta tabular-nums text-faint">{formatDuration(duration)}</span>
           </div>
 
           <div className="hidden shrink-0 items-center gap-2 lg:flex">
@@ -121,11 +140,11 @@ export default function PlayerBar() {
             <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} aria-label="音量" className="h-1 w-20 cursor-pointer appearance-none rounded-full bg-line" />
           </div>
 
-          <button onClick={toggleLyric} aria-label="歌词" className={`rounded-lg p-2 transition-colors hover:bg-hover ${showLyric ? 'text-accent' : 'text-muted'}`}><Icon name="lyric" /></button>
-          <button onClick={close} aria-label="关闭播放器" className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-content sm:block"><Icon name="close" /></button>
+          <button onClick={toggleLyric} aria-label="歌词" className={`hidden h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-hover sm:flex ${showLyric ? 'text-accent' : 'text-muted'}`}><Icon name="lyric" /></button>
+          <button onClick={close} aria-label="关闭播放器" className="hidden h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content sm:flex"><Icon name="close" /></button>
         </div>
         {error !== null && (
-          <div className="absolute bottom-full right-4 mb-2 rounded-lg border border-danger/40 bg-surface px-3 py-2 text-xs text-danger shadow-lg">{error}</div>
+          <div className="absolute bottom-full right-4 mb-2 rounded-lg border border-line bg-card px-3 py-2 text-meta text-danger shadow-card-hover">{error}</div>
         )}
       </div>
     </>

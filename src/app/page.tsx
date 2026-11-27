@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { apiGet } from '@/lib/api';
-import { PLATFORM_LABELS, PLATFORMS, type Platform, type Rank, type Song } from '@/core/model';
+import { type Platform, type Rank, type Song } from '@/core/model';
 import RankCard from '@/components/RankCard';
 import SongList from '@/components/SongList';
 
@@ -53,53 +52,31 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-2xl border border-line/60 bg-card px-6 py-10 sm:px-10 sm:py-14">
-        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-accent/10 blur-3xl" />
-        <h1 className="relative text-3xl font-bold tracking-tight sm:text-4xl">
-          听点<span className="text-accent">好音乐</span>
-        </h1>
-        <p className="relative mt-3 max-w-xl text-sm leading-7 text-muted">
-          蓝山音乐聚合网易云、QQ音乐、酷狗、千千四大平台。搜索、榜单、歌单，一站搞定。
-          音源来自第三方公开接口，仅供学习研究。
-        </p>
-        <div className="relative mt-5 flex flex-wrap gap-2">
-          {PLATFORMS.map((platform) => (
-            <span key={platform} className="chip">{PLATFORM_LABELS[platform]}</span>
-          ))}
-        </div>
-      </section>
+    <div className="space-y-12">
+      <h1 className="sr-only">蓝山音乐</h1>
 
       <section>
-        <div className="section-title">热门歌曲</div>
+        <h2 className="section-title">热门歌曲</h2>
         {loading ? (
-          <div className="h-64 animate-pulse rounded-xl bg-card" />
+          <div className="skeleton h-72 rounded-[10px]" />
         ) : (
           <SongList songs={hotSongs} />
         )}
       </section>
 
-      <section id="ranks">
-        <div className="section-title">精选榜单</div>
+      <section id="ranks" className="scroll-mt-20">
+        <h2 className="section-title">精选榜单</h2>
         {loading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-card" />)}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, index) => <div key={index} className="skeleton aspect-square rounded-[10px]" />)}
           </div>
         ) : ranks.length === 0 ? (
-          <div className="card text-sm text-faint">榜单暂时加载失败，稍后再试</div>
+          <div className="card text-body text-faint">榜单暂时加载失败，稍后再试</div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {ranks.map((rank) => <RankCard key={`${rank.platform}:${rank.id}`} rank={rank} />)}
           </div>
         )}
-      </section>
-
-      <section className="card flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-sm font-medium">想听别的？</div>
-          <div className="mt-1 text-xs text-muted">四平台聚合搜索，找不到还能自动换源</div>
-        </div>
-        <Link href="/search?q=周杰伦" className="btn btn-primary">去搜索</Link>
       </section>
     </div>
   );

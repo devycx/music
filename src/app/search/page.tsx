@@ -51,8 +51,9 @@ function SearchInner() {
 
   return (
     <div className="space-y-6">
+      <h1 className="sr-only">搜索</h1>
       <form onSubmit={submit} className="flex gap-2">
-        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="搜索音乐…" className="input" aria-label="搜索关键词" />
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="歌曲、专辑、歌手" className="input min-w-0" aria-label="搜索关键词" />
         <button type="submit" className="btn btn-primary shrink-0">搜索</button>
       </form>
 
@@ -67,20 +68,20 @@ function SearchInner() {
         ))}
       </div>
 
-      {query === '' && <div className="card text-sm text-faint">输入关键词开始搜索</div>}
-      {error !== null && <div className="card text-sm text-danger">搜索失败：{error}</div>}
-      {loading && <div className="h-64 animate-pulse rounded-xl bg-card" />}
+      {query === '' && <div className="card text-body text-faint">输入关键词开始搜索</div>}
+      {error !== null && <div className="card text-body text-danger">搜索失败：{error}</div>}
+      {loading && <div className="skeleton h-72 rounded-lg" />}
 
       {!loading && error === null && page !== undefined && (
         <>
-          <div className="text-xs text-faint">
-            共 {page.total ?? page.data.length} 条结果
-            {page.failed !== undefined && page.failed.length > 0 && ` · 部分平台失败：${page.failed.map((p) => PLATFORM_LABELS[p]).join('、')}`}
+          <div className="text-meta text-faint">
+            共 <span className="tabular-nums">{page.total ?? page.data.length}</span> 条结果
+            {page.failed !== undefined && page.failed.length > 0 && `，部分平台失败：${page.failed.map((p) => PLATFORM_LABELS[p]).join('、')}`}
           </div>
           {type === 'music' ? (
             <SongList songs={page.data as Song[]} />
           ) : page.data.length === 0 ? (
-            <div className="card text-sm text-faint">没有找到相关内容</div>
+            <div className="card text-body text-faint">没有找到相关内容，换个关键词试试。</div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {page.data.map((item: any, index: number) => {
@@ -89,16 +90,22 @@ function SearchInner() {
                 const subtitle = item.artist ?? item.creator ?? '';
                 const href = type === 'playlist' ? `/playlist/${item.platform}/${encodeURIComponent(item.id)}` : null;
                 const body = (
-                  <div className="card flex items-center gap-3 transition-colors hover:border-accent/50">
+                  <div className="card flex min-h-[72px] items-center gap-3 transition-shadow duration-200 hover:shadow-card-hover">
                     {cover ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt="" className="h-14 w-14 rounded-lg object-cover" />
+                      <img src={cover} alt="" className="h-14 w-14 rounded-md object-cover" />
                     ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-hover text-faint">♪</div>
+                      <div className="flex h-14 w-14 items-center justify-center rounded-md bg-hover text-faint">
+                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                          <circle cx="7.5" cy="17" r="2.4" fill="currentColor" stroke="none" />
+                          <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
+                          <path d="M9.9 17V5.8l9-1.8V15" />
+                        </svg>
+                      </div>
                     )}
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">{title}</div>
-                      <div className="mt-1 truncate text-xs text-faint">{subtitle} · {PLATFORM_LABELS[item.platform as keyof typeof PLATFORM_LABELS] ?? item.platform}</div>
+                      <div className="mt-1 truncate text-meta text-faint">{subtitle} · {PLATFORM_LABELS[item.platform as keyof typeof PLATFORM_LABELS] ?? item.platform}</div>
                     </div>
                   </div>
                 );
@@ -114,7 +121,7 @@ function SearchInner() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-card" />}>
+    <Suspense fallback={<div className="skeleton h-72 rounded-lg" />}>
       <SearchInner />
     </Suspense>
   );

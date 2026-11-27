@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import Header from '@/components/Header';
+import Sidebar, { MobileTopBar, TabBar } from '@/components/Nav';
 import { PlayerProvider } from '@/components/PlayerProvider';
 import PlayerBar from '@/components/PlayerBar';
 
@@ -11,15 +11,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className="dark">
+    <html lang="zh-CN">
       <body>
         <PlayerProvider>
-          <Header />
-          <main className="mx-auto min-h-[calc(100vh-9rem)] max-w-6xl px-4 pb-28 pt-8 sm:px-6">{children}</main>
+          <Sidebar />
+          <MobileTopBar />
+          <div className="lg:pl-60">
+            <main className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-36 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+              {children}
+            </main>
+          </div>
           <PlayerBar />
-          <footer className="border-t border-line/50 py-6 text-center text-xs text-faint">
-            蓝山音乐 · 仅供学习研究 · 音源来自第三方公开接口，本站不存储不分发音频
-          </footer>
+          <TabBar />
         </PlayerProvider>
       </body>
     </html>

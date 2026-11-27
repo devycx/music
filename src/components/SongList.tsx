@@ -7,11 +7,11 @@ import { usePlayer } from './PlayerProvider';
 export default function SongList({ songs }: { songs: Song[] }) {
   const { play, current } = usePlayer();
 
-  if (songs.length === 0) return <div className="py-12 text-center text-sm text-faint">暂无歌曲</div>;
+  if (songs.length === 0) return <div className="py-12 text-center text-body text-faint">暂无歌曲</div>;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line/70 bg-card">
-      <div className="grid grid-cols-[2rem_1fr_4rem] gap-3 border-b border-line/60 px-4 py-2 text-xs text-faint sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem]">
+    <div className="overflow-hidden rounded-[10px] border border-line/50 bg-card shadow-card">
+      <div className="grid grid-cols-[2rem_1fr_4rem] gap-3 border-b border-line/50 px-4 py-2.5 text-meta text-faint sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem]">
         <span>#</span><span>歌曲</span><span className="hidden sm:block">歌手</span><span className="hidden sm:block">专辑</span><span className="text-right">时长</span>
       </div>
       {songs.map((song, index) => {
@@ -20,26 +20,34 @@ export default function SongList({ songs }: { songs: Song[] }) {
           <button
             key={`${song.platform}:${song.id}:${index}`}
             onClick={() => play(song, songs)}
-            className={`grid w-full grid-cols-[2rem_1fr_4rem] items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-hover sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem] ${active ? 'bg-accent/10' : ''}`}
+            className={`grid min-h-[56px] w-full grid-cols-[2rem_1fr_4rem] items-center gap-3 border-b border-line/40 px-4 py-2 text-left transition-colors duration-150 last:border-b-0 hover:bg-hover sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem] ${active ? 'bg-accent/[0.07]' : ''}`}
           >
-            <span className={`text-xs tabular-nums ${active ? 'text-accent' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>
+            <span className={`text-meta tabular-nums ${active ? 'text-accent' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>
             <span className="flex min-w-0 items-center gap-3">
               {song.artwork ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={song.artwork} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
+                <img src={song.artwork} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" loading="lazy" />
               ) : (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-hover text-faint">♪</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-hover text-faint">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                    <circle cx="7.5" cy="17" r="2.4" fill="currentColor" stroke="none" />
+                    <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
+                    <path d="M9.9 17V5.8l9-1.8V15" />
+                  </svg>
+                </span>
               )}
               <span className="min-w-0">
-                <span className={`block truncate text-sm ${active ? 'text-accent' : 'text-content'}`} title={song.title}>{song.title}</span>
-                <span className="block truncate text-xs text-faint sm:hidden">{song.artist || '未知歌手'}</span>
-                {song.vip === true && <span className="mr-1 rounded bg-warning/15 px-1 text-[10px] text-warning">VIP</span>}
-                <span className="text-[10px] text-faint">{PLATFORM_LABELS[song.platform]}</span>
+                <span className={`block truncate text-[15px] font-medium ${active ? 'text-accent' : 'text-content'}`} title={song.title}>{song.title}</span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-meta text-faint">
+                  <span className="truncate sm:hidden">{song.artist || '未知歌手'}</span>
+                  <span className="hidden sm:inline">{PLATFORM_LABELS[song.platform]}</span>
+                  {song.vip === true && <span className="rounded border border-accent/30 bg-accent/10 px-1 text-meta leading-4 text-accent">VIP</span>}
+                </span>
               </span>
             </span>
-            <span className="hidden truncate text-xs text-muted sm:block" title={song.artist}>{song.artist || '未知歌手'}</span>
-            <span className="hidden truncate text-xs text-faint sm:block" title={song.album}>{song.album ?? '—'}</span>
-            <span className="text-right text-xs tabular-nums text-faint">{formatDuration(song.duration)}</span>
+            <span className="hidden truncate text-meta text-muted sm:block" title={song.artist}>{song.artist || '未知歌手'}</span>
+            <span className="hidden truncate text-meta text-faint sm:block" title={song.album}>{song.album ?? '—'}</span>
+            <span className="text-right text-meta tabular-nums text-faint">{formatDuration(song.duration)}</span>
           </button>
         );
       })}

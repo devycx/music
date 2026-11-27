@@ -41,36 +41,42 @@ export default function PlaylistPage() {
   const playlist = data?.playlist;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2 text-xs text-faint">
-        <Link href="/" className="hover:text-accent">首页</Link><span>/</span><span>歌单</span>
+    <div className="space-y-8">
+      <div className="flex items-center gap-2 text-meta text-faint">
+        <Link href="/" className="transition-colors duration-150 hover:text-accent">首页</Link><span aria-hidden="true">/</span><span>歌单</span>
       </div>
       {playlist !== undefined && (
-        <div className="card flex items-center gap-4">
+        <div className="flex items-center gap-5 border-b border-line/60 pb-8">
           {playlist.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={playlist.cover} alt="" className="h-24 w-24 rounded-xl object-cover" />
+            <img src={playlist.cover} alt="" className="h-24 w-24 shrink-0 rounded-lg object-cover" />
           ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-hover text-3xl text-faint">♪</div>
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-hover text-faint">
+              <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <circle cx="7.5" cy="17" r="2.4" fill="currentColor" stroke="none" />
+                <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
+                <path d="M9.9 17V5.8l9-1.8V15" />
+              </svg>
+            </div>
           )}
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold">{playlist.title}</h1>
-            <div className="mt-2 text-xs text-muted">
+            <h1 className="truncate text-title">{playlist.title}</h1>
+            <div className="mt-2 text-meta text-muted">
               {playlist.creator ? `${playlist.creator} · ` : ''}
-              {playlist.count ?? 0} 首 · {isPlatform(platform) ? PLATFORM_LABELS[platform] : platform}
+              <span className="tabular-nums">{playlist.count ?? 0}</span> 首 · {isPlatform(platform) ? PLATFORM_LABELS[platform] : platform}
             </div>
           </div>
         </div>
       )}
-      {error !== null && <div className="card text-sm text-danger">{error}</div>}
-      {loading && <div className="h-64 animate-pulse rounded-xl bg-card" />}
+      {error !== null && <div className="card text-body text-danger">{error}</div>}
+      {loading && <div className="skeleton h-72 rounded-lg" />}
       {!loading && error === null && data !== null && (
         <>
           <SongList songs={data.music.data} />
-          <div className="flex items-center justify-center gap-3">
-            <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="btn disabled:opacity-40">上一页</button>
-            <span className="text-xs text-faint">第 {page} 页{data.music.isEnd ? ' · 已到底' : ''}</span>
-            <button disabled={data.music.isEnd} onClick={() => setPage((value) => value + 1)} className="btn disabled:opacity-40">下一页</button>
+          <div className="flex items-center justify-center gap-4">
+            <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="btn disabled:cursor-not-allowed disabled:opacity-40">上一页</button>
+            <span className="text-meta tabular-nums text-faint">第 {page} 页{data.music.isEnd ? '，已到底' : ''}</span>
+            <button disabled={data.music.isEnd} onClick={() => setPage((value) => value + 1)} className="btn disabled:cursor-not-allowed disabled:opacity-40">下一页</button>
           </div>
         </>
       )}
