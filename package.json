@@ -1,8 +1,8 @@
 {
-  "name": "lanshan-music",
+  "name": "fengting-music",
   "version": "0.1.0",
   "private": true,
-  "description": "蓝山音乐 — 插件化多源在线音乐站",
+  "description": "风听音乐 — 插件化多源在线音乐站",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "next dev -p 8081",

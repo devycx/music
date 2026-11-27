@@ -73,7 +73,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-12">
-      <h1 className="sr-only">蓝山音乐</h1>
+      <h1 className="sr-only">风听音乐</h1>
 
       <section>
         <h2 className="section-title">热门歌曲</h2>

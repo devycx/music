@@ -5,7 +5,7 @@ import { PlayerProvider } from '@/components/PlayerProvider';
 import PlayerBar from '@/components/PlayerBar';
 
 export const metadata: Metadata = {
-  title: '蓝山音乐 — 多源聚合在线听歌',
+  title: '风听音乐 — 多源聚合在线听歌',
   description: '插件化多源音乐站：网易云、QQ音乐、酷狗、千千，一站搜索与播放。',
 };
 

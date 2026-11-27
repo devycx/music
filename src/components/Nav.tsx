@@ -27,7 +27,7 @@ export function Wordmark() {
         <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
         <path d="M9.9 17V5.8l9-1.8V15" />
       </svg>
-      <span className="text-[17px] font-bold tracking-tight">蓝山音乐</span>
+      <span className="text-[17px] font-bold tracking-tight">风听音乐</span>
     </span>
   );
 }
@@ -50,7 +50,7 @@ export default function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line/60 bg-card px-4 py-5 lg:flex">
-      <Link href="/" className="px-2" aria-label="蓝山音乐 首页">
+      <Link href="/" className="px-2" aria-label="风听音乐 首页">
         <Wordmark />
       </Link>
 
@@ -97,7 +97,7 @@ export function MobileTopBar() {
 
   return (
     <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line/60 bg-card/85 px-4 backdrop-blur-xl lg:hidden">
-      <Link href="/" aria-label="蓝山音乐 首页" className="shrink-0">
+      <Link href="/" aria-label="风听音乐 首页" className="shrink-0">
         <Wordmark />
       </Link>
       <form onSubmit={submit} role="search" className="min-w-0 flex-1">
