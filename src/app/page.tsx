@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { apiGet } from '@/lib/api';
 import { type Platform, type Rank, type Song } from '@/core/model';
 import RankCard from '@/components/RankCard';
@@ -37,17 +38,36 @@ export default function HomePage() {
 
   useEffect(() => {
     let disposed = false;
-    Promise.all([
+
+    /** 榜单详情按优先级回退：海外 Worker 出口常被网易云拒绝（525），依次尝试其他源 */
+    async function loadHotSongs(): Promise<Song[]> {
+      const sources = [
+        '/api/rank/netease/19723756',
+        '/api/rank/tencent/26',
+        '/api/rank/tencent/62',
+      ];
+      for (const url of sources) {
+        try {
+          const data = await apiGet<{ data: Song[] }>(url);
+          if (data.data.length > 0) return data.data.slice(0, 8);
+        } catch {
+          // 试下一个源
+        }
+      }
+      return [];
+    }
+
+    // 两路请求互不依赖：单个上游挂掉不能让整页空白
+    void Promise.allSettled([
       apiGet<{ data: Rank[] }>('/api/rank'),
-      apiGet<{ data: Song[] }>('/api/rank/netease/19723756'),
-    ])
-      .then(([rankData, hotData]) => {
-        if (disposed) return;
-        setRanks(interleaveRanks(rankData.data, 12));
-        setHotSongs(hotData.data.slice(0, 8));
-      })
-      .catch(() => { /* 上游不可用时保留空态 */ })
-      .finally(() => { if (!disposed) setLoading(false); });
+      loadHotSongs(),
+    ]).then(([rankResult, hotResult]) => {
+      if (disposed) return;
+      if (rankResult.status === 'fulfilled') setRanks(interleaveRanks(rankResult.value.data, 12));
+      if (hotResult.status === 'fulfilled') setHotSongs(hotResult.value);
+      setLoading(false);
+    });
+
     return () => { disposed = true; };
   }, []);
 
@@ -59,6 +79,11 @@ export default function HomePage() {
         <h2 className="section-title">热门歌曲</h2>
         {loading ? (
           <div className="skeleton h-72 rounded-[10px]" />
+        ) : hotSongs.length === 0 ? (
+          <div className="card flex flex-col items-start gap-3 text-body text-faint sm:flex-row sm:items-center sm:justify-between">
+            <span>热门歌曲暂时加载失败，可以直接搜索想听的歌。</span>
+            <Link href="/search" className="btn btn-primary shrink-0">去搜索</Link>
+          </div>
         ) : (
           <SongList songs={hotSongs} />
         )}

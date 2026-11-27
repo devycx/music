@@ -84,13 +84,34 @@ export default function Sidebar() {
   );
 }
 
-/** 移动端顶栏：仅品牌，不承载解释文字 */
+/** 移动端顶栏：品牌 + 搜索入口，保证首页空态时也能直接搜歌 */
 export function MobileTopBar() {
+  const router = useRouter();
+  const [keyword, setKeyword] = useState('');
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const query = keyword.trim();
+    if (query !== '') router.push(`/search?q=${encodeURIComponent(query)}`);
+  }
+
   return (
-    <div className="sticky top-0 z-40 flex h-14 items-center border-b border-line/60 bg-card/85 px-4 backdrop-blur-xl lg:hidden">
-      <Link href="/" aria-label="蓝山音乐 首页">
+    <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line/60 bg-card/85 px-4 backdrop-blur-xl lg:hidden">
+      <Link href="/" aria-label="蓝山音乐 首页" className="shrink-0">
         <Wordmark />
       </Link>
+      <form onSubmit={submit} role="search" className="min-w-0 flex-1">
+        <div className="relative">
+          <NavIcon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+          <input
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder="搜索歌曲、歌手"
+            aria-label="搜索关键词"
+            className="input min-w-0 bg-hover pl-9"
+          />
+        </div>
+      </form>
     </div>
   );
 }
