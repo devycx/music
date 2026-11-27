@@ -21,14 +21,7 @@ function NavIcon({ name, className }: { name: NavItem['icon']; className?: strin
 
 export function Wordmark() {
   return (
-    <span className="flex items-center gap-2">
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-        <circle cx="7.5" cy="17" r="2.4" fill="currentColor" stroke="none" />
-        <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
-        <path d="M9.9 17V5.8l9-1.8V15" />
-      </svg>
-      <span className="text-[17px] font-bold tracking-tight">风听音乐</span>
-    </span>
+    <span className="whitespace-nowrap text-[18px] font-semibold tracking-tight">风听音乐</span>
   );
 }
 
@@ -116,12 +109,15 @@ export function MobileTopBar() {
   );
 }
 
-/** 移动端底部 tab bar */
+/** 移动端底部 tab bar：App Store 式悬浮液态玻璃 */
 export function TabBar() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="主导航" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t border-line/60 bg-card/92 backdrop-blur-xl lg:hidden">
+    <nav
+      aria-label="主导航"
+      className="fixed bottom-[max(10px,env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto grid max-w-[420px] grid-cols-3 gap-1 rounded-[22px] border border-white/70 bg-white/70 p-1.5 shadow-[0_12px_40px_-12px_rgba(29,29,31,0.45)] ring-1 ring-inset ring-black/[0.04] backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
+    >
       {NAV_ITEMS.map((item) => {
         const active = isActive(item, pathname);
         return (
@@ -129,10 +125,10 @@ export function TabBar() {
             key={item.href}
             href={item.href}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 transition-colors duration-150 ${active ? 'text-accent' : 'text-faint'}`}
+            className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[16px] transition-all duration-200 active:scale-[0.97] ${active ? 'bg-accent/[0.08] text-accent' : 'text-faint hover:bg-black/[0.04] hover:text-content'}`}
           >
-            <NavIcon name={item.icon} className="h-[22px] w-[22px]" />
-            <span className="text-meta font-medium">{item.label}</span>
+            <NavIcon name={item.icon} className={`h-[23px] w-[23px] ${active ? 'stroke-[2.1]' : ''}`} />
+            <span className="text-meta font-semibold">{item.label}</span>
           </Link>
         );
       })}

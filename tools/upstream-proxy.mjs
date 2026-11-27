@@ -17,7 +17,7 @@ const PORT = Number(process.argv[2] ?? 8803);
 const ALLOWED_HOSTS = new Set([
   'music.163.com', 'm801.music.126.net', 'm701.music.126.net', 'm704.music.126.net',
   'c.y.qq.com', 'u.y.qq.com', 'u6.y.qq.com', 'y.qq.com', 'dl.stream.qqmusic.qq.com',
-  'isure.stream.qqmusic.qq.com', 'y.gtimg.cn',
+  'isure.stream.qqmusic.qq.com', 'aqqmusic.tc.qq.com', 'y.gtimg.cn',
   'songsearch.kugou.com', 'm.kugou.com', 'mobilecdn.kugou.com', 'krcs.kugou.com',
   'lyrics.kugou.com', 'api-qianqian.taihe.com', 'audio04.dmhmusic.com',
 ]);

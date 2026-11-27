@@ -72,7 +72,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="space-y-12">
+    <div className="flex flex-col gap-8">
       <h1 className="sr-only">风听音乐</h1>
 
       <section>

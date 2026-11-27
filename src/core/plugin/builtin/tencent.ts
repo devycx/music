@@ -43,15 +43,19 @@ async function search(query: string, page: number, type: MediaType): Promise<Pag
 
 async function getMediaSource(song: Song, quality: Quality): Promise<MediaSource | null> {
   const guid = String(Math.floor(Math.random() * 1000000000));
+  const filename = quality === 'high' ? `M800${song.id}.mp3` : `M500${song.id}.mp3`;
   const data = await musicu('vkey.GetVkeyServer', 'CgiGetVkey', {
     guid, songmid: [song.id], songtype: [0], uin: '0', loginflag: 1, platform: '20',
+    filename: [filename],
   });
-  const purl = str(list<any>(data?.midurlinfo)[0]?.purl);
+  const info = list<any>(data?.midurlinfo)[0];
+  const purl = str(info?.purl);
   if (purl === '') return null;
-  const sip = list<string>(data?.sip)[0] ?? 'https://dl.stream.qqmusic.qq.com/';
+  // 上游返回的 sip 常为 http；统一走 https CDN，代理白名单也只放这几个域名
+  const sip = 'https://dl.stream.qqmusic.qq.com/';
   return {
     url: sip + purl,
-    quality,
+    quality: str(info?.filename).startsWith('M800') ? 'high' : quality,
     headers: { Referer: 'https://y.qq.com/' },
     bitrate: quality === 'high' ? 320 : 128,
   };

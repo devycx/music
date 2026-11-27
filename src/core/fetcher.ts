@@ -69,35 +69,35 @@ export async function fetchText(url: string, opts: FetchOptions = {}): Promise<s
 
   const method = opts.method ?? 'GET';
   const headers = { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', ...(opts.headers ?? {}) };
-  // 可选：经国内网络中转（Workers 海外出口会被国内平台拒绝）
+  // 可选：经国内网络中转（Workers 海外出口会被国内平台拒绝）；中转失败自动回退直连
   const proxy = process.env.UPSTREAM_PROXY;
+  const useProxy = proxy !== undefined && proxy !== '';
+
+  const request = async (viaProxy: boolean): Promise<Response> =>
+    viaProxy
+      ? fetch(proxy!, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: target.toString(), method, headers, body: opts.body, timeoutMs }),
+          signal: AbortSignal.timeout(timeoutMs + 5000),
+        })
+      : fetch(target.toString(), {
+          method,
+          headers,
+          body: opts.body,
+          signal: AbortSignal.timeout(timeoutMs),
+          redirect: 'follow',
+        });
 
   for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      const response = proxy !== undefined && proxy !== ''
-        ? await fetch(proxy, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: target.toString(), method, headers, body: opts.body, timeoutMs }),
-            signal: AbortSignal.timeout(timeoutMs + 5000),
-          })
-        : await fetch(target.toString(), {
-            method,
-            headers,
-            body: opts.body,
-            signal: AbortSignal.timeout(timeoutMs),
-            redirect: 'follow',
-          });
-      if (response.ok) return await response.text();
-      const error = new FetchError('upstream status ' + response.status, response.status);
-      if (response.status < 500 && response.status !== 429) throw error;
-      lastError = error;
-    } catch (err) {
-      if (err instanceof FetchError) {
-        lastError = err;
-        if (err.status > 0 && err.status < 500) throw err;
-      } else {
-        lastError = new FetchError(err instanceof Error ? err.message : String(err));
+    for (const viaProxy of useProxy ? [true, false] : [false]) {
+      try {
+        const response = await request(viaProxy);
+        if (response.ok) return await response.text();
+        lastError = new FetchError('upstream status ' + response.status, response.status);
+        if (response.status >= 500 || response.status === 429) continue;
+      } catch (err) {
+        lastError = err instanceof FetchError ? err : new FetchError(err instanceof Error ? err.message : String(err));
       }
     }
     if (attempt < retries) await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));

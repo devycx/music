@@ -30,13 +30,20 @@ export async function GET(request: Request): Promise<Response> {
       ...(request.headers.get('range') ? { Range: request.headers.get('range')! } : {}),
     };
     const proxy = process.env.UPSTREAM_PROXY;
-    const upstream = proxy !== undefined && proxy !== ''
-      ? await fetch(proxy, {
+    let upstream: Response | null = null;
+    if (proxy !== undefined && proxy !== '') {
+      try {
+        const viaProxy = await fetch(proxy, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: upstreamUrl, method: 'GET', headers: audioHeaders, timeoutMs: 30000 }),
-        })
-      : await fetch(upstreamUrl, { headers: audioHeaders });
+        });
+        if (viaProxy.ok || viaProxy.status === 206) upstream = viaProxy;
+      } catch {
+        // 中转不可用时回退直连
+      }
+    }
+    if (upstream === null) upstream = await fetch(upstreamUrl, { headers: audioHeaders });
     if (!upstream.ok && upstream.status !== 206) {
       return new Response('upstream audio error: ' + upstream.status, { status: 502 });
     }

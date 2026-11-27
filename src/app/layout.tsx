@@ -17,7 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Sidebar />
           <MobileTopBar />
           <div className="lg:pl-60">
-            <main className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-36 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+            <main className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-44 pt-3 sm:px-6 lg:px-10 lg:pt-8">
               {children}
             </main>
           </div>
