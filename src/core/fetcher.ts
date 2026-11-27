@@ -16,6 +16,7 @@ const HOSTS = new Set([
   'krcs.kugou.com',
   'lyrics.kugou.com',
   'y.gtimg.cn',
+  'saavnx.vercel.app',
 ]);
 
 export class FetchError extends Error {

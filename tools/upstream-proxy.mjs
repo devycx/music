@@ -20,6 +20,7 @@ const ALLOWED_HOSTS = new Set([
   'isure.stream.qqmusic.qq.com', 'aqqmusic.tc.qq.com', 'y.gtimg.cn',
   'songsearch.kugou.com', 'm.kugou.com', 'mobilecdn.kugou.com', 'krcs.kugou.com',
   'lyrics.kugou.com', 'api-qianqian.taihe.com', 'audio04.dmhmusic.com',
+  'saavnx.vercel.app', 'aac.saavncdn.com', 'c.saavncdn.com',
 ]);
 
 createServer(async (req, res) => {

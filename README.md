@@ -11,7 +11,8 @@ flowchart LR
   PW --> Q[QQ 音乐]
   PW --> K[酷狗]
   PW --> T[千千]
-  N & Q & K & T --> UP[上游音乐平台]
+  PW --> J[JioSaavn · 海外可达]
+  N & Q & K & T & J --> UP[上游音乐平台]
   U -->|音频请求 /api/proxy| API
   API -->|带插件 headers 转发| UP
 ```
