@@ -13,6 +13,8 @@ function readVersion(): string {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // 关掉左下角的 Next.js 开发指示器，避免本地截图/调试时被 N 图标遮挡
+  devIndicators: false,
   env: { APP_VERSION: readVersion() },
   images: { unoptimized: true },
 };
