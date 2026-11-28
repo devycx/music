@@ -8,7 +8,8 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
   const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
   if (!Number.isInteger(page) || page < 1 || page > 50) return bad('page 无效');
   try {
-    return json(await getRankDetail(platform, id, page), 300);
+    // 榜单内容对所有访客一致，边缘缓存 10 分钟，避免每次访问都打上游
+    return json(await getRankDetail(platform, id, page), 600);
   } catch (err) {
     return fail(err);
   }

@@ -14,8 +14,7 @@ flowchart LR
   PW --> J[JioSaavn · 海外可达]
   PW --> M[米兔音乐 · 海外可达]
   N & Q & K & T & J & M --> UP[上游音乐平台]
-  U -->|音频请求 /api/proxy| API
-  API -->|带插件 headers 转发| UP
+  U -->|音频直连上游 CDN| UP
 ```
 
 ## 部署 / CI-CD

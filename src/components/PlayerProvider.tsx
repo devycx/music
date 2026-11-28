@@ -2,18 +2,15 @@
 
 // 播放器核心：状态管理与音频控制。
 //
-// 播放策略（2026-11-28 改）：先向 /api/source 解析出直链，
-//   - 上游 CDN 不校验请求头 → <audio> 直接播该直链，音频流不经 Worker
-//   - 需要 Referer/Cookie → 回退 /api/proxy 由服务端转发
-//   - 直连播放出错 → 自动降级为代理再试一次
-// 这样既避开 Cloudflare 出口被上游拒绝的问题，也省掉音频转发的流量与延迟。
+// 播放策略：先向 /api/source 解析出直链，再由 <audio> 直连上游 CDN。
+// 音频字节不经过 Worker，既避开 Cloudflare 出口被上游拒绝的问题，也省掉转发流量与延迟。
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Song } from '@/core/model';
 
 interface SourceResponse {
   url: string;
-  headers: Record<string, string>;
-  direct: boolean;
+  quality?: string;
+  bitrate?: number | null;
   error?: string;
 }
 
@@ -54,10 +51,6 @@ function sourceQuery(song: Song): string {
   if (song.artist) params.set('artist', song.artist);
   if (song.duration > 0) params.set('duration', String(song.duration));
   return params.toString();
-}
-
-function proxyUrl(song: Song): string {
-  return `/api/proxy?${sourceQuery(song)}`;
 }
 
 /** 系统媒体卡片只认绝对地址；上游给 http 封面时统一升级为 https */
@@ -119,9 +112,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const indexRef = useRef(-1);
   const currentRef = useRef<Song | null>(null);
   const loadToken = useRef(0);
-  /** 当前是否处于「直连上游 CDN」模式；直连失败时切代理 */
-  const directRef = useRef(false);
-  const retriedRef = useRef(false);
 
   const [queue, setQueue] = useState<Song[]>([]);
   const [index, setIndex] = useState(-1);
@@ -158,15 +148,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       else setPlaying(false);
     };
     const onError = () => {
-      const song = currentRef.current;
-      // 直连失败 → 换成服务端代理再试一次
-      if (song !== null && directRef.current && !retriedRef.current) {
-        retriedRef.current = true;
-        directRef.current = false;
-        audio.src = proxyUrl(song);
-        void audio.play().catch(() => { /* 交由下一次 error 处理 */ });
-        return;
-      }
       setLoading(false);
       setPlaying(false);
       setError('这首暂时播放不了，换一首试试');
@@ -239,24 +220,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const audio = audioRef.current;
     if (audio === null) return;
     const token = ++loadToken.current;
-    retriedRef.current = false;
     setLoading(true);
     setError(null);
     setCurrentTime(0);
     setDuration(0);
 
     void (async () => {
+      let source: SourceResponse;
       try {
-        const source = await resolveSource(current);
-        if (token !== loadToken.current) return;
-        directRef.current = source.direct;
-        audio.src = source.direct ? source.url : proxyUrl(current);
+        source = await resolveSource(current);
       } catch {
         if (token !== loadToken.current) return;
-        // 解析层失败也交给代理兜底（代理内部会做跨源匹配）
-        directRef.current = false;
-        audio.src = proxyUrl(current);
+        setLoading(false);
+        setError('这首暂时解析不了，换一首试试');
+        return;
       }
+      if (token !== loadToken.current) return;
+      audio.src = source.url;
       try {
         await audio.play();
       } catch (err: unknown) {

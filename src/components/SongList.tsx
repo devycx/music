@@ -1,17 +1,54 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { formatDuration } from '@/lib/api';
 import type { Song } from '@/core/model';
 import { usePlayer } from './PlayerProvider';
 
+/** 上游没给封面或图片加载失败时，用标题首字生成一张确定性封面，避免空位/破图 */
+function fallbackCover(title: string): string {
+  const palettes = [
+    ['#1ed760', '#0a6e38'],
+    ['#5eead4', '#0f766e'],
+    ['#74b0ff', '#5b5bd6'],
+    ['#ffd166', '#e76f51'],
+  ];
+  const hash = Array.from(title).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const [from, to] = palettes[hash % palettes.length];
+  const initial = (Array.from(title)[0] ?? '音').replace(/[&<>"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="80" height="80" fill="url(#g)"/><text x="40" y="56" text-anchor="middle" font-size="44" font-family="sans-serif" fill="#fff">${initial}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function SongArtwork({ song }: { song: Song }) {
+  const [broken, setBroken] = useState(false);
+  const src = song.artwork !== undefined && song.artwork !== '' && !broken
+    ? song.artwork
+    : fallbackCover(song.title);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      className="h-10 w-10 shrink-0 rounded-md object-cover"
+      loading="lazy"
+      onError={() => setBroken(true)}
+    />
+  );
+}
+
 export default function SongList({ songs }: { songs: Song[] }) {
   const { play, prefetch, current } = usePlayer();
 
-  // 首屏几首歌提前解析直链：移动端没有 hover，点击前缓存命中即可直接开播
+  // 首页曲目对所有访客相同：进来就预热直链与封面，命中边缘缓存后后续访客几乎零等待
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      for (const song of songs.slice(0, 5)) prefetch(song);
+      const warm = songs.slice(0, 12);
+      for (const song of warm) {
+        const image = new Image();
+        image.src = song.artwork ?? fallbackCover(song.title);
+      }
+      for (const song of warm.slice(0, 8)) prefetch(song);
     }, 200);
     return () => window.clearTimeout(timer);
   }, [songs, prefetch]);
@@ -42,18 +79,7 @@ export default function SongList({ songs }: { songs: Song[] }) {
           >
             <span className={`text-meta tabular-nums ${active ? 'text-accent-ink' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>
             <span className="flex min-w-0 items-center gap-3">
-              {song.artwork ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={song.artwork} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" loading="lazy" />
-              ) : (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-hover text-faint">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                    <circle cx="7.5" cy="17" r="2.4" fill="currentColor" stroke="none" />
-                    <circle cx="16.5" cy="15" r="2.4" fill="currentColor" stroke="none" />
-                    <path d="M9.9 17V5.8l9-1.8V15" />
-                  </svg>
-                </span>
-              )}
+              <SongArtwork song={song} />
               <span className="min-w-0">
                 <span className={`block truncate text-[15px] font-medium ${active ? 'text-accent-ink' : 'text-content'}`} title={song.title}>{song.title}</span>
                 <span className="mt-0.5 flex items-center gap-1.5 text-meta text-faint">

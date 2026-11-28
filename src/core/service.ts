@@ -130,7 +130,7 @@ type MediaHit = { source: MediaSource; from: Platform };
 /** 把「没命中」转成 rejection，供 Promise.any 竞速使用 */
 async function firstHit(attempts: Array<Promise<MediaHit | null>>): Promise<MediaHit | null> {
   if (attempts.length === 0) return null;
-  // 需要请求头的源只能走 /api/proxy，而 Workers 出口常被上游 TLS 拒绝（实测 525），
+  // 需要请求头的源浏览器无法直连（Workers 出口常被上游 TLS 拒绝，实测 525），
   // 因此先竞速可直连的源，只有全部失败时才退回去用它。
   let needsProxy: MediaHit | null = null;
   const winner = await Promise.any(
