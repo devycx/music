@@ -71,7 +71,7 @@ export default function PlayerBar() {
   return (
     <>
       {showLyric && (
-        <aside className="fixed bottom-36 right-4 z-50 w-[min(90vw,380px)] animate-slide-up overflow-hidden rounded-xl border border-line bg-card shadow-card-hover backdrop-blur-xl lg:bottom-24">
+        <aside className="fixed bottom-20 right-4 z-50 w-[min(90vw,380px)] animate-slide-up overflow-hidden rounded-xl border border-line bg-card shadow-card-hover backdrop-blur-xl">
           <div className="flex items-center justify-between border-b border-line/60 px-5 py-3">
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{current.title}</div>
@@ -85,8 +85,8 @@ export default function PlayerBar() {
         </aside>
       )}
 
-      {/* Apple 式底部细条：移动端悬浮在玻璃 tab bar 之上，桌面端贴底 */}
-      <div className="fixed bottom-[88px] left-0 right-0 z-40 border-t border-line/70 bg-card/92 backdrop-blur-xl lg:bottom-0">
+      {/* Apple 式底部细条：移动端 / 桌面端均贴底 */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-line/70 bg-card/92 backdrop-blur-xl">
         {/* 移动端顶部细进度线 */}
         <div
           className="absolute inset-x-0 top-0 h-[2px] md:hidden"

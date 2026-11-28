@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import Sidebar, { MobileTopBar, TabBar } from '@/components/Nav';
+import Sidebar, { MobileTopBar } from '@/components/Nav';
 import { PlayerProvider } from '@/components/PlayerProvider';
 import PlayerBar from '@/components/PlayerBar';
 
@@ -17,12 +17,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Sidebar />
           <MobileTopBar />
           <div className="lg:pl-60">
-            <main className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-44 pt-3 sm:px-6 lg:px-10 lg:pt-8">
+            <main className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-28 pt-3 sm:px-6 lg:px-10 lg:pt-8">
               {children}
             </main>
           </div>
           <PlayerBar />
-          <TabBar />
         </PlayerProvider>
       </body>
     </html>

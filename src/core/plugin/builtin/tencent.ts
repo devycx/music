@@ -10,6 +10,12 @@ const C = 'https://c.y.qq.com';
 const U = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
 const HEADERS = { Referer: 'https://y.qq.com/' };
 
+/** 上游 frontPicUrl 是 http://，https 站点在移动端浏览器会被当混合内容拦掉，统一升级 */
+function httpsCover(url: string): string | undefined {
+  const fixed = url.replace(/^http:\/\//i, 'https://').replace(/^\/\//, 'https://');
+  return fixed.startsWith('https://') ? fixed : undefined;
+}
+
 async function musicu(module: string, method: string, param: Record<string, unknown>): Promise<any> {
   const body = JSON.stringify({ comm: { ct: 24, cv: 0 }, req_1: { module, method, param } });
   const data = await fetchJson<any>(U, { method: 'POST', headers: { ...HEADERS, 'Content-Type': 'application/json' }, body });
@@ -90,7 +96,7 @@ async function getTopLists(): Promise<Rank[]> {
     for (const top of list<any>(group?.toplist)) {
       out.push({
         id: str(top?.topId), platform: 'tencent', title: cleanText(top?.title),
-        cover: str(top?.frontPicUrl) || undefined, updateAt: cleanText(top?.updateTime) || undefined,
+        cover: httpsCover(str(top?.frontPicUrl)), updateAt: cleanText(top?.updateTime) || undefined,
       });
     }
   }

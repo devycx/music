@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a70"/>
+      <stop offset="1" stop-color="#d81b35"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="300" fill="url(#bg)"/>
+  <circle cx="258" cy="42" r="112" fill="#ffffff" opacity="0.09"/>
+  <circle cx="18" cy="292" r="92" fill="#ffffff" opacity="0.07"/>
+  <text x="150" y="164" text-anchor="middle" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="48" font-weight="700" letter-spacing="5">热歌榜</text>
+  <text x="150" y="202" text-anchor="middle" fill="#ffffff" fill-opacity="0.78" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4">HOT SONGS</text>
+</svg>

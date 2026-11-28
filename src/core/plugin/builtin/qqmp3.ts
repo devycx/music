@@ -25,10 +25,11 @@ const REFERER = 'https://www.qqmp3.vip/';
 /** 实测唯一有完整音轨的档位 */
 const LEVEL = 'exhigh';
 
+/** 上游不提供榜单封面，用本地设计的封面，保证每张卡片都有图可渲染 */
 const RANKS: Rank[] = [
-  { id: 'hot', platform: 'qqmp3', title: '热歌榜' },
-  { id: 'new', platform: 'qqmp3', title: '新歌榜' },
-  { id: 'rand', platform: 'qqmp3', title: '随机推荐' },
+  { id: 'hot', platform: 'qqmp3', title: '热歌榜', cover: '/covers/hot.svg' },
+  { id: 'new', platform: 'qqmp3', title: '新歌榜', cover: '/covers/new.svg' },
+  { id: 'rand', platform: 'qqmp3', title: '随机推荐', cover: '/covers/random.svg' },
 ];
 
 /** 歌词随解析响应一起返回，顺手缓存，避免再打一次签名请求 */

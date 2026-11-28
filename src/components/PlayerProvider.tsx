@@ -58,6 +58,18 @@ function proxyUrl(song: Song): string {
   return `/api/proxy?${sourceQuery(song)}`;
 }
 
+/** 系统媒体卡片只认绝对地址；上游给 http 封面时统一升级为 https */
+function mediaArtwork(song: Song): Array<{ src: string; sizes?: string; type?: string }> {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const artwork: Array<{ src: string; sizes?: string; type?: string }> = [
+    { src: `${origin}/apple-icon.png`, sizes: '180x180', type: 'image/png' },
+  ];
+  if (song.artwork !== undefined && song.artwork !== '') {
+    artwork.unshift({ src: song.artwork.replace(/^http:\/\//i, 'https://'), sizes: '300x300' });
+  }
+  return artwork;
+}
+
 const sourceCache = new Map<string, { data: SourceResponse; at: number }>();
 const SOURCE_TTL = 60_000;
 
@@ -156,6 +168,45 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  /* 移动端媒体卡片：通知栏 / 锁屏 / 车机的标题、封面、播放状态与进度 */
+  const lastPositionRef = useRef(-1);
+
+  useEffect(() => {
+    lastPositionRef.current = -1;
+  }, [current]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || navigator.mediaSession === undefined) return;
+    const session = navigator.mediaSession;
+    if (current === null) {
+      session.metadata = null;
+      session.playbackState = 'none';
+      return;
+    }
+    session.metadata = typeof MediaMetadata === 'undefined'
+      ? null
+      : new MediaMetadata({
+          title: current.title || '未知歌曲',
+          artist: current.artist || '未知歌手',
+          album: current.album || '风听音乐',
+          artwork: mediaArtwork(current),
+        });
+    session.playbackState = playing ? 'playing' : 'paused';
+  }, [current, playing]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || navigator.mediaSession === undefined) return;
+    const session = navigator.mediaSession;
+    if (current === null || duration <= 0 || !('setPositionState' in session)) return;
+    const position = Math.min(currentTime, duration);
+    const rounded = Math.floor(position);
+    if (rounded === lastPositionRef.current) return;
+    lastPositionRef.current = rounded;
+    try {
+      session.setPositionState({ duration, position, playbackRate: 1 });
+    } catch { /* 部分浏览器对频繁更新有限制，忽略即可 */ }
+  }, [current, currentTime, duration]);
+
   useEffect(() => {
     if (current === null) return;
     const audio = audioRef.current;
@@ -244,6 +295,38 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setDuration(0);
     setError(null);
   }, []);
+
+  /* 系统媒体卡片上的按钮：播放 / 暂停 / 上一首 / 下一首 / 拖动进度 */
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || navigator.mediaSession === undefined) return;
+    const session = navigator.mediaSession;
+    if (!('setActionHandler' in session)) return;
+    const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+      ['play', () => {
+        const audio = audioRef.current;
+        if (audio !== null && audio.paused) void audio.play().catch(() => { /* 由播放器提示用户点击 */ });
+      }],
+      ['pause', () => { audioRef.current?.pause(); }],
+      ['previoustrack', () => { prev(); }],
+      ['nexttrack', () => { next(); }],
+      ['seekto', (details) => { if (typeof details.seekTime === 'number') seek(details.seekTime); }],
+      ['seekbackward', (details) => {
+        const audio = audioRef.current;
+        if (audio !== null) seek(Math.max(0, audio.currentTime - (details.seekOffset ?? 10)));
+      }],
+      ['seekforward', (details) => {
+        const audio = audioRef.current;
+        if (audio !== null) {
+          const target = audio.currentTime + (details.seekOffset ?? 10);
+          seek(Math.min(Number.isFinite(audio.duration) ? audio.duration : target, target));
+        }
+      }],
+    ];
+    for (const [action, handler] of handlers) session.setActionHandler(action, handler);
+    return () => {
+      for (const [action] of handlers) session.setActionHandler(action, null);
+    };
+  }, [next, prev, seek]);
 
   return (
     <PlayerContext.Provider

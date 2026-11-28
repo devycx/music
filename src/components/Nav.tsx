@@ -108,30 +108,3 @@ export function MobileTopBar() {
     </div>
   );
 }
-
-/** 移动端底部 tab bar：App Store 式悬浮液态玻璃 */
-export function TabBar() {
-  const pathname = usePathname();
-
-  return (
-    <nav
-      aria-label="主导航"
-      className="fixed bottom-[max(10px,env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto grid max-w-[420px] grid-cols-3 gap-1 rounded-[22px] border border-white/70 bg-white/70 p-1.5 shadow-[0_12px_40px_-12px_rgba(29,29,31,0.45)] ring-1 ring-inset ring-black/[0.04] backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
-    >
-      {NAV_ITEMS.map((item) => {
-        const active = isActive(item, pathname);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? 'page' : undefined}
-            className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[16px] transition-all duration-200 active:scale-[0.97] ${active ? 'bg-accent/[0.08] text-accent' : 'text-faint hover:bg-black/[0.04] hover:text-content'}`}
-          >
-            <NavIcon name={item.icon} className={`h-[23px] w-[23px] ${active ? 'stroke-[2.1]' : ''}`} />
-            <span className="text-meta font-semibold">{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
