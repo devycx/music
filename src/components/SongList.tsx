@@ -18,10 +18,16 @@ export default function SongList({ songs }: { songs: Song[] }) {
 
   if (songs.length === 0) return <div className="py-12 text-center text-body text-faint">暂无歌曲</div>;
 
+  // 上游拿不到时长时整列都是「—」，不如不占位置；只要有一首有时长就保留该列
+  const hasDuration = songs.some((song) => song.duration > 0);
+  const gridCols = hasDuration
+    ? 'grid-cols-[2rem_1fr_4rem] sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem]'
+    : 'grid-cols-[2rem_1fr] sm:grid-cols-[2.5rem_1fr_9rem_8rem]';
+
   return (
     <div className="overflow-hidden rounded-[10px] border border-line/50 bg-card shadow-card">
-      <div className="grid grid-cols-[2rem_1fr_4rem] gap-3 border-b border-line/50 px-4 py-2.5 text-meta text-faint sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem]">
-        <span>#</span><span>歌曲</span><span className="hidden sm:block">歌手</span><span className="hidden sm:block">专辑</span><span className="text-right">时长</span>
+      <div className={`grid ${gridCols} gap-3 border-b border-line/50 px-4 py-2.5 text-meta text-faint`}>
+        <span>#</span><span>歌曲</span><span className="hidden sm:block">歌手</span><span className="hidden sm:block">专辑</span>{hasDuration && <span className="text-right">时长</span>}
       </div>
       {songs.map((song, index) => {
         const active = current !== null && current.platform === song.platform && current.id === song.id;
@@ -32,7 +38,7 @@ export default function SongList({ songs }: { songs: Song[] }) {
             onPointerEnter={() => prefetch(song)}
             onFocus={() => prefetch(song)}
             onTouchStart={() => prefetch(song)}
-            className={`grid min-h-[56px] w-full grid-cols-[2rem_1fr_4rem] items-center gap-3 border-b border-line/40 px-4 py-2 text-left transition-colors duration-150 last:border-b-0 hover:bg-hover sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem] ${active ? 'bg-accent/[0.07]' : ''}`}
+            className={`grid min-h-[56px] w-full ${gridCols} items-center gap-3 border-b border-line/40 px-4 py-2 text-left transition-colors duration-150 last:border-b-0 hover:bg-hover ${active ? 'bg-accent/[0.07]' : ''}`}
           >
             <span className={`text-meta tabular-nums ${active ? 'text-accent-ink' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>
             <span className="flex min-w-0 items-center gap-3">
@@ -58,7 +64,7 @@ export default function SongList({ songs }: { songs: Song[] }) {
             </span>
             <span className="hidden truncate text-meta text-muted sm:block" title={song.artist}>{song.artist || '未知歌手'}</span>
             <span className="hidden truncate text-meta text-faint sm:block" title={song.album}>{song.album ?? '—'}</span>
-            <span className="text-right text-meta tabular-nums text-faint">{song.duration > 0 ? formatDuration(song.duration) : '—'}</span>
+            {hasDuration && <span className="text-right text-meta tabular-nums text-faint">{song.duration > 0 ? formatDuration(song.duration) : '—'}</span>}
           </button>
         );
       })}
