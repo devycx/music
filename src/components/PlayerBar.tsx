@@ -49,7 +49,7 @@ function LyricPanel() {
         <div
           key={`${line.time}-${index}`}
           ref={index === active ? activeRef : undefined}
-          className={`py-2 text-center text-sm transition-colors duration-200 ${index === active ? 'font-semibold text-accent' : 'text-faint'}`}
+          className={`py-2 text-center text-sm transition-colors duration-200 ${index === active ? 'font-semibold text-accent-ink' : 'text-faint'}`}
         >
           {line.text}
         </div>
@@ -119,7 +119,7 @@ export default function PlayerBar() {
 
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <button onClick={prev} aria-label="上一首" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content"><Icon name="prev" /></button>
-            <button onClick={toggle} aria-label={playing ? '暂停' : '播放'} className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-white transition-colors duration-150 hover:bg-accent-hover">
+            <button onClick={toggle} aria-label={playing ? '暂停' : '播放'} className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-on-accent transition-colors duration-150 hover:bg-accent-hover">
               {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Icon name={playing ? 'pause' : 'play'} />}
             </button>
             <button onClick={next} aria-label="下一首" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content"><Icon name="next" /></button>
@@ -140,7 +140,7 @@ export default function PlayerBar() {
             <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} aria-label="音量" className="h-1 w-20 cursor-pointer appearance-none rounded-full bg-line" />
           </div>
 
-          <button onClick={toggleLyric} aria-label="歌词" className={`hidden h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-hover sm:flex ${showLyric ? 'text-accent' : 'text-muted'}`}><Icon name="lyric" /></button>
+          <button onClick={toggleLyric} aria-label="歌词" className={`hidden h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-hover sm:flex ${showLyric ? 'text-accent-ink' : 'text-muted'}`}><Icon name="lyric" /></button>
           <button onClick={close} aria-label="关闭播放器" className="hidden h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-hover hover:text-content sm:flex"><Icon name="close" /></button>
         </div>
         {error !== null && (

@@ -42,7 +42,7 @@ export default function PlaylistPage() {
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-2 text-meta text-faint">
-        <Link href="/" className="transition-colors duration-150 hover:text-accent">首页</Link><span aria-hidden="true">/</span><span>歌单</span>
+        <Link href="/" className="transition-colors duration-150 hover:text-accent-ink">首页</Link><span aria-hidden="true">/</span><span>歌单</span>
       </div>
       {playlist !== undefined && (
         <div className="flex items-center gap-5 border-b border-line/60 pb-8">

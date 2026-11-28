@@ -22,7 +22,7 @@ export default function SongList({ songs }: { songs: Song[] }) {
             onClick={() => play(song, songs)}
             className={`grid min-h-[56px] w-full grid-cols-[2rem_1fr_4rem] items-center gap-3 border-b border-line/40 px-4 py-2 text-left transition-colors duration-150 last:border-b-0 hover:bg-hover sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem] ${active ? 'bg-accent/[0.07]' : ''}`}
           >
-            <span className={`text-meta tabular-nums ${active ? 'text-accent' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>
+            <span className={`text-meta tabular-nums ${active ? 'text-accent-ink' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>
             <span className="flex min-w-0 items-center gap-3">
               {song.artwork ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -37,7 +37,7 @@ export default function SongList({ songs }: { songs: Song[] }) {
                 </span>
               )}
               <span className="min-w-0">
-                <span className={`block truncate text-[15px] font-medium ${active ? 'text-accent' : 'text-content'}`} title={song.title}>{song.title}</span>
+                <span className={`block truncate text-[15px] font-medium ${active ? 'text-accent-ink' : 'text-content'}`} title={song.title}>{song.title}</span>
                 <span className="mt-0.5 flex items-center gap-1.5 text-meta text-faint">
                   <span className="truncate sm:hidden">{song.artist || '未知歌手'}</span>
                   {song.album !== undefined && <span className="hidden truncate sm:inline">{song.album}</span>}

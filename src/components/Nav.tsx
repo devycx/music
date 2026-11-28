@@ -66,7 +66,7 @@ export default function Sidebar() {
             key={item.href}
             href={item.href}
             aria-current={isActive(item, pathname) ? 'page' : undefined}
-            className={`flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-medium transition-colors duration-150 ${isActive(item, pathname) ? 'text-accent' : 'text-content hover:bg-hover'}`}
+            className={`flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-medium transition-colors duration-150 ${isActive(item, pathname) ? 'text-accent-ink' : 'text-content hover:bg-hover'}`}
           >
             <NavIcon name={item.icon} className="h-[22px] w-[22px]" />
             {item.label}

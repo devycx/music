@@ -4,8 +4,9 @@
 
 /*
  * 风听音乐 — 亮色 Apple 式
- * #f5f5f7 画布 / #fff 卡片 / #1d1d1f 墨字；accent 仅小面积（当前导航、
- * 主按钮、进度、当前行）。文字对比度全部 ≥4.5:1。
+ * #f5f5f7 画布 / #fff 卡片 / #1d1d1f 墨字；accent 取 favicon 的 #1ED760，
+ * 仅小面积（当前导航、主按钮、进度、当前行）。浅底文字用深绿变体、
+ * 绿色填充上用 #111114，保证文字对比度全部 ≥4.5:1。
  */
 :root {
   --c-page: 245 245 247;     /* #f5f5f7 画布 */
@@ -16,8 +17,10 @@
   --c-content: 29 29 31;     /* #1d1d1f 墨字 */
   --c-muted: 81 81 84;       /* #515154 次级文字 */
   --c-faint: 110 110 115;    /* #6e6e73 元信息，白底 5.0:1 */
-  --c-accent: 225 29 51;     /* #e11d33 红粉，白底文字/填充双向 ≥4.5 */
-  --c-accent-hover: 198 26 45; /* #c61a2d */
+  --c-accent: 30 215 96;      /* #1ED760 favicon 绿：填充 / 进度 / 描边 */
+  --c-accent-hover: 26 189 84; /* #1ABD54 按压态 */
+  --c-accent-ink: 10 110 56;   /* #0A6E38 深绿：浅底上的文字，对比度 ≥4.5 */
+  --c-on-accent: 17 17 20;     /* #111114 favicon 底色：绿色填充上的文字 */
   --c-danger: 199 0 21;      /* #c70015 */
   --c-warning: 174 69 0;     /* #ae4500 */
 }
@@ -35,7 +38,7 @@ a { color: inherit; text-decoration: none; }
 ::selection { background: rgb(var(--c-accent) / 0.18); }
 
 :focus-visible {
-  outline: 2px solid rgb(var(--c-accent));
+  outline: 2px solid rgb(var(--c-accent-ink));
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -62,7 +65,7 @@ textarea:focus-visible {
   .btn {
     @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-content transition-colors duration-150 hover:bg-hover;
   }
-  .btn-primary { @apply border-transparent bg-accent text-white hover:bg-accent-hover; }
+  .btn-primary { @apply border-transparent bg-accent text-on-accent hover:bg-accent-hover; }
 
   .input {
     @apply min-h-[44px] w-full rounded-lg border border-line bg-surface px-4 text-[15px] text-content outline-none placeholder:text-faint;
@@ -71,7 +74,7 @@ textarea:focus-visible {
   .chip {
     @apply inline-flex min-h-[44px] items-center rounded-full border border-transparent bg-hover px-4 text-meta font-medium text-content transition-colors duration-150 hover:bg-line/70;
   }
-  .chip-active { @apply bg-accent text-white; }
+  .chip-active { @apply bg-accent text-on-accent; }
 
   /* 区块大标题：字号与字重承担层级，无竖条无说明 */
   .section-title { @apply mb-4 text-title; }

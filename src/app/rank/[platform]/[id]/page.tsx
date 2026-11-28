@@ -40,7 +40,7 @@ function RankDetailInner() {
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-2 text-meta text-faint">
-        <Link href="/#ranks" className="transition-colors duration-150 hover:text-accent">榜单</Link><span aria-hidden="true">/</span>
+        <Link href="/#ranks" className="transition-colors duration-150 hover:text-accent-ink">榜单</Link><span aria-hidden="true">/</span>
         <span>{title}</span>
       </div>
       <h1 className="text-headline">{title}</h1>

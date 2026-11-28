@@ -6,7 +6,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // 亮色Apple式：浅灰画布 + 白卡片 + 墨色文字 + 红粉 accent（小面积）
+        // 亮色 Apple 式：浅灰画布 + 白卡片 + 墨字 + favicon 绿 accent（小面积）
         page: 'rgb(var(--c-page) / <alpha-value>)',
         surface: 'rgb(var(--c-surface) / <alpha-value>)',
         card: 'rgb(var(--c-card) / <alpha-value>)',
@@ -18,7 +18,9 @@ const config: Config = {
         accent: {
           DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)',
           hover: 'rgb(var(--c-accent-hover) / <alpha-value>)',
+          ink: 'rgb(var(--c-accent-ink) / <alpha-value>)',
         },
+        'on-accent': 'rgb(var(--c-on-accent) / <alpha-value>)',
         danger: 'rgb(var(--c-danger) / <alpha-value>)',
         warning: 'rgb(var(--c-warning) / <alpha-value>)',
       },
