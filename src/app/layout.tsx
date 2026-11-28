@@ -6,7 +6,7 @@ import PlayerBar from '@/components/PlayerBar';
 
 export const metadata: Metadata = {
   title: '风听音乐 — 多源聚合在线听歌',
-  description: '插件化多源音乐站：网易云、QQ音乐、酷狗、千千、JioSaavn，一站搜索与播放。',
+  description: '插件化多源音乐站：网易云、QQ音乐、酷狗、千千、JioSaavn、米兔音乐，一站搜索与播放。',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,11 +1,11 @@
 // 统一领域模型：站点只认这套模型，不绑定任何具体平台。
 // 设计参考 MusicFree 的 IMusicItem / IMediaSource，但为 Web 端重新收敛。
 
-export type Platform = 'netease' | 'tencent' | 'kugou' | 'baidu' | 'saavn';
+export type Platform = 'netease' | 'tencent' | 'kugou' | 'baidu' | 'saavn' | 'qqmp3';
 export type Quality = 'standard' | 'high' | 'lossless';
 export type MediaType = 'music' | 'album' | 'artist' | 'playlist';
 
-export const PLATFORMS: Platform[] = ['netease', 'tencent', 'kugou', 'baidu', 'saavn'];
+export const PLATFORMS: Platform[] = ['netease', 'tencent', 'kugou', 'baidu', 'saavn', 'qqmp3'];
 export const QUALITIES: Quality[] = ['standard', 'high', 'lossless'];
 export const PLATFORM_LABELS: Record<Platform, string> = {
   netease: '网易云',
@@ -13,6 +13,7 @@ export const PLATFORM_LABELS: Record<Platform, string> = {
   kugou: '酷狗',
   baidu: '千千',
   saavn: 'JioSaavn',
+  qqmp3: '米兔音乐',
 };
 export const QUALITY_LABELS: Record<Quality, string> = {
   standard: '标准',

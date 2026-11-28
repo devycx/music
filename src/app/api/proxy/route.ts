@@ -22,8 +22,10 @@ export async function GET(request: Request): Promise<Response> {
     if (resolved === null) return new Response('no available source', { status: 410 });
 
     const source = resolved.source;
-    // 上游偶有返回 http 直链；Workers 与浏览器均要求 https，统一升级
-    const upstreamUrl = source.url.replace(/^http:\/\//, 'https://');
+    // 上游偶有返回 http 直链；默认升级到 https。酷我 CDN 的 TLS 在 Workers 出口会 525，
+    // 插件已将它标记为 http，这里保留明文（浏览器侧仍通过本站 https 代理取流）。
+    const host = new URL(source.url).hostname;
+    const upstreamUrl = host.endsWith('.kuwo.cn') ? source.url : source.url.replace(/^http:\/\//, 'https://');
     const audioHeaders: Record<string, string> = {
       'User-Agent': source.userAgent ?? 'Mozilla/5.0',
       ...(source.headers ?? {}),

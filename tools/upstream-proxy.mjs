@@ -21,6 +21,7 @@ const ALLOWED_HOSTS = new Set([
   'songsearch.kugou.com', 'm.kugou.com', 'mobilecdn.kugou.com', 'krcs.kugou.com',
   'lyrics.kugou.com', 'api-qianqian.taihe.com', 'audio04.dmhmusic.com',
   'saavnx.vercel.app', 'aac.saavncdn.com', 'c.saavncdn.com',
+  'www.qqmp3.vip', 'bb.qqmp3.vip', 'car-bj.kuwo.cn', 'car-er.kuwo.cn',
 ]);
 
 createServer(async (req, res) => {

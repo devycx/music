@@ -3,6 +3,7 @@ import { registerPlugin } from '../registry';
 import baidu from './baidu';
 import kugou from './kugou';
 import netease from './netease';
+import qqmp3 from './qqmp3';
 import saavn from './saavn';
 import tencent from './tencent';
 
@@ -16,6 +17,7 @@ export function loadBuiltinPlugins(): void {
   registerPlugin(kugou);
   registerPlugin(baidu);
   registerPlugin(saavn);
+  registerPlugin(qqmp3);
 }
 
 loadBuiltinPlugins();

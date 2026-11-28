@@ -17,6 +17,8 @@ const HOSTS = new Set([
   'lyrics.kugou.com',
   'y.gtimg.cn',
   'saavnx.vercel.app',
+  'www.qqmp3.vip',
+  'bb.qqmp3.vip',
 ]);
 
 export class FetchError extends Error {
@@ -37,8 +39,12 @@ export interface FetchOptions {
   retries?: number;
 }
 
+// 少数站点在 Workers 出口下 TLS 握手失败（525），只允许它们走明文 http
+const HTTP_HOSTS = new Set(['www.qqmp3.vip', 'bb.qqmp3.vip']);
+
 function assertTarget(target: URL): void {
-  if (target.protocol !== 'https:') throw new FetchError('protocol not allowed');
+  if (target.protocol === 'http:' && !HTTP_HOSTS.has(target.hostname)) throw new FetchError('protocol not allowed');
+  if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new FetchError('protocol not allowed');
   if (!HOSTS.has(target.hostname)) throw new FetchError('host not allowed: ' + target.hostname);
 }
 
