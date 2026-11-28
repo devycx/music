@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiGet } from '@/lib/api';
-import { PLATFORM_LABELS, PLATFORMS, type MediaType, type SearchResult, type Song } from '@/core/model';
+import type { MediaType, SearchResult, Song } from '@/core/model';
 import SongList from '@/components/SongList';
 
 const TYPES: Array<{ key: MediaType; label: string }> = [
@@ -20,7 +20,6 @@ function SearchInner() {
   const query = params.get('q') ?? '';
   const [input, setInput] = useState(query);
   const [type, setType] = useState<MediaType>('music');
-  const [platform, setPlatform] = useState('all');
   const [result, setResult] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,13 +32,12 @@ function SearchInner() {
     setLoading(true);
     setError(null);
     const search = new URLSearchParams({ q: query, type, page: '1' });
-    if (platform !== 'all') search.set('platform', platform);
     void apiGet<SearchResult>(`/api/search?${search.toString()}`)
       .then((data) => { if (!disposed) setResult(data); })
       .catch((err: unknown) => { if (!disposed) setError(err instanceof Error ? err.message : '搜索失败'); })
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
-  }, [query, type, platform]);
+  }, [query, type]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -61,11 +59,6 @@ function SearchInner() {
         {TYPES.map((item) => (
           <button key={item.key} onClick={() => setType(item.key)} className={`chip ${type === item.key ? 'chip-active' : ''}`}>{item.label}</button>
         ))}
-        <span className="mx-1 h-4 w-px bg-line" />
-        <button onClick={() => setPlatform('all')} className={`chip ${platform === 'all' ? 'chip-active' : ''}`}>全部平台</button>
-        {PLATFORMS.map((item) => (
-          <button key={item} onClick={() => setPlatform(item)} className={`chip ${platform === item ? 'chip-active' : ''}`}>{PLATFORM_LABELS[item]}</button>
-        ))}
       </div>
 
       {query === '' && <div className="card text-body text-faint">输入关键词开始搜索</div>}
@@ -76,7 +69,6 @@ function SearchInner() {
         <>
           <div className="text-meta text-faint">
             共 <span className="tabular-nums">{page.total ?? page.data.length}</span> 条结果
-            {page.failed !== undefined && page.failed.length > 0 && `，部分平台失败：${page.failed.map((p) => PLATFORM_LABELS[p]).join('、')}`}
           </div>
           {type === 'music' ? (
             <SongList songs={page.data as Song[]} />
@@ -105,7 +97,7 @@ function SearchInner() {
                     )}
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">{title}</div>
-                      <div className="mt-1 truncate text-meta text-faint">{subtitle} · {PLATFORM_LABELS[item.platform as keyof typeof PLATFORM_LABELS] ?? item.platform}</div>
+                      <div className="mt-1 truncate text-meta text-faint">{subtitle}</div>
                     </div>
                   </div>
                 );

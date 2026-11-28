@@ -5,21 +5,21 @@
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
 const HOSTS = new Set([
-  'music.163.com',
   'c.y.qq.com',
   'u.y.qq.com',
   'y.qq.com',
-  'api-qianqian.taihe.com',
-  'songsearch.kugou.com',
-  'm.kugou.com',
-  'mobilecdn.kugou.com',
-  'krcs.kugou.com',
-  'lyrics.kugou.com',
   'y.gtimg.cn',
   'saavnx.vercel.app',
   'www.qqmp3.vip',
   'bb.qqmp3.vip',
 ]);
+
+/**
+ * 允许走明文 http 的域名。
+ * qqmp3.vip 用的是私有 CA 证书链（YR2 → Root YR），Cloudflare 不信任，
+ * https 出站一律 525；其 80 端口可直连且不做跳转，因此只在白名单内退化为 http。
+ */
+const HTTP_HOSTS = new Set(['www.qqmp3.vip', 'bb.qqmp3.vip']);
 
 export class FetchError extends Error {
   constructor(
@@ -38,9 +38,6 @@ export interface FetchOptions {
   timeoutMs?: number;
   retries?: number;
 }
-
-// 少数站点在 Workers 出口下 TLS 握手失败（525），只允许它们走明文 http
-const HTTP_HOSTS = new Set(['www.qqmp3.vip', 'bb.qqmp3.vip']);
 
 function assertTarget(target: URL): void {
   if (target.protocol === 'http:' && !HTTP_HOSTS.has(target.hostname)) throw new FetchError('protocol not allowed');
@@ -115,3 +112,53 @@ export async function fetchText(url: string, opts: FetchOptions = {}): Promise<s
 export async function fetchJson<T = unknown>(url: string, opts: FetchOptions = {}): Promise<T> {
   return parseJsonText(await fetchText(url, opts)) as T;
 }
+
+/**
+ * 探测远端音频的真实字节数（用于识别「试听片段」）。
+ * 酷我对无版权/无高质的曲目会返回固定的 76 KB 片段，时长只有几秒。
+ * 先试 HEAD 读 Content-Length；拿不到再退化为 Range + Content-Range。
+ * 都拿不到时返回 0，调用方应视为「无法判断」而不是「不可用」。
+ */
+export async function probeAudioBytes(url: string): Promise<number> {
+  let target: URL;
+  try {
+    target = new URL(url);
+  } catch {
+    return 0;
+  }
+  if (!/(^|\.)kuwo\.cn$/.test(target.hostname)) return 0;
+
+  const accept = (value: number): number => (value > 1024 ? value : 0);
+
+  try {
+    const head = await fetch(target.toString(), {
+      method: 'HEAD',
+      headers: { 'User-Agent': UA },
+      signal: AbortSignal.timeout(4000),
+    });
+    const length = accept(Number(head.headers.get('content-length') ?? 0));
+    if (length > 0) return length;
+  } catch {
+    /* 退化为 Range */
+  }
+
+  try {
+    const response = await fetch(target.toString(), {
+      headers: { 'User-Agent': UA, Range: 'bytes=0-1' },
+      signal: AbortSignal.timeout(4000),
+    });
+    const range = response.headers.get('content-range');
+    const fromRange = Number(/\/(\d+)\s*$/.exec(range ?? '')?.[1] ?? 0);
+    const fromLength = Number(response.headers.get('content-length') ?? 0);
+    const total = accept(fromRange > 0 ? fromRange : fromLength);
+    try {
+      await response.body?.cancel();
+    } catch {
+      /* 流已结束 */
+    }
+    return total;
+  } catch {
+    return 0;
+  }
+}
+

@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiGet } from '@/lib/api';
-import { type Platform, type Rank, type Song } from '@/core/model';
+import type { Platform, Rank, Song } from '@/core/model';
 import RankCard from '@/components/RankCard';
 import SongList from '@/components/SongList';
 
-/** 按平台轮转取榜单，避免首页被单一平台占满 */
+/** 按平台轮转取榜单，避免首页被单一来源占满 */
 function interleaveRanks(ranks: Rank[], limit: number): Rank[] {
   const groups = new Map<Platform, Rank[]>();
   for (const rank of ranks) {
@@ -31,6 +31,14 @@ function interleaveRanks(ranks: Rank[], limit: number): Rank[] {
   return out;
 }
 
+/** 榜单名做中性化：去掉带上游品牌的前缀，只留内容名 */
+function sanitizeRankTitle(title: string): string {
+  return title
+    .replace(/QQ音乐|QQ音樂|QQ|酷狗|网易云|米兔音乐|JioSaavn/gi, '')
+    .replace(/^[·\s-]+|[·\s-]+$/g, '')
+    .trim() || title;
+}
+
 export default function HomePage() {
   const [ranks, setRanks] = useState<Rank[]>([]);
   const [hotSongs, setHotSongs] = useState<Song[]>([]);
@@ -39,31 +47,37 @@ export default function HomePage() {
   useEffect(() => {
     let disposed = false;
 
-    /** 榜单详情按优先级回退：海外 Worker 出口常被网易云拒绝（525），依次尝试其他源 */
+    /** 热歌：优先走能直接出音频的榜单，失败再退到备用来源 */
     async function loadHotSongs(): Promise<Song[]> {
-      const sources = [
-        '/api/rank/netease/19723756',
-        '/api/rank/tencent/26',
-        '/api/rank/tencent/62',
-      ];
+      const sources = ['/api/rank/qqmp3/hot', '/api/rank/tencent/26'];
       for (const url of sources) {
         try {
           const data = await apiGet<{ data: Song[] }>(url);
           if (data.data.length > 0) return data.data.slice(0, 8);
         } catch {
-          // 试下一个源
+          // 试下一个来源
         }
       }
       return [];
     }
 
-    // 两路请求互不依赖：单个上游挂掉不能让整页空白
     void Promise.allSettled([
       apiGet<{ data: Rank[] }>('/api/rank'),
       loadHotSongs(),
     ]).then(([rankResult, hotResult]) => {
       if (disposed) return;
-      if (rankResult.status === 'fulfilled') setRanks(interleaveRanks(rankResult.value.data, 12));
+      if (rankResult.status === 'fulfilled') {
+        const seen = new Set<string>();
+        const named = rankResult.value.data
+          .map((rank) => ({ ...rank, title: sanitizeRankTitle(rank.title) }))
+          // 不同来源常出现同名榜单（热歌榜/新歌榜），只保留先出现的那个
+          .filter((rank) => {
+            if (seen.has(rank.title)) return false;
+            seen.add(rank.title);
+            return true;
+          });
+        setRanks(interleaveRanks(named, 12));
+      }
       if (hotResult.status === 'fulfilled') setHotSongs(hotResult.value);
       setLoading(false);
     });

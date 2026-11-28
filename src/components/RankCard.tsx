@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { PLATFORM_LABELS, type Rank } from '@/core/model';
+import type { Rank } from '@/core/model';
 
 /** 榜单入口：封面主导的白底卡片，hover 轻投影 */
 export default function RankCard({ rank }: { rank: Rank }) {
   return (
     <Link
-      href={`/rank/${rank.platform}/${encodeURIComponent(rank.id)}`}
+      href={`/rank/${rank.platform}/${encodeURIComponent(rank.id)}?t=${encodeURIComponent(rank.title)}`}
       className="group block rounded-[10px] border border-line/50 bg-card p-3 shadow-card transition-shadow duration-200 hover:shadow-card-hover"
     >
       {rank.cover ? (
@@ -24,8 +24,7 @@ export default function RankCard({ rank }: { rank: Rank }) {
       )}
       <div className="mt-2.5 truncate text-[15px] font-medium" title={rank.title}>{rank.title}</div>
       <div className="mt-0.5 truncate text-meta text-faint">
-        {PLATFORM_LABELS[rank.platform]}
-        {rank.updateAt ? ` · ${rank.updateAt}` : ''}
+        {rank.updateAt ?? '每日更新'}
       </div>
     </Link>
   );

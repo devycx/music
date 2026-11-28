@@ -1,17 +1,20 @@
 // 统一领域模型：站点只认这套模型，不绑定任何具体平台。
 // 设计参考 MusicFree 的 IMusicItem / IMediaSource，但为 Web 端重新收敛。
 
-export type Platform = 'netease' | 'tencent' | 'kugou' | 'baidu' | 'saavn' | 'qqmp3';
+// 线上只保留「Workers 出口能出音频」的源：
+//   qqmp3  酷我直链，无需请求头，可客户端直连（主力）
+//   tencent 搜索/榜单可用，音频靠跨源匹配
+//   saavn  海外兜底，CDN 直链可客户端直连
+// netease / kugou / baidu 的公开接口在 Cloudflare 出口被拒（搜索全失败），已移除。
+export type Platform = 'tencent' | 'saavn' | 'qqmp3';
 export type Quality = 'standard' | 'high' | 'lossless';
 export type MediaType = 'music' | 'album' | 'artist' | 'playlist';
 
-export const PLATFORMS: Platform[] = ['netease', 'tencent', 'kugou', 'baidu', 'saavn', 'qqmp3'];
+export const PLATFORMS: Platform[] = ['qqmp3', 'tencent', 'saavn'];
 export const QUALITIES: Quality[] = ['standard', 'high', 'lossless'];
+/** 仅内部诊断用；界面不展示来源名称 */
 export const PLATFORM_LABELS: Record<Platform, string> = {
-  netease: '网易云',
   tencent: 'QQ音乐',
-  kugou: '酷狗',
-  baidu: '千千',
   saavn: 'JioSaavn',
   qqmp3: '米兔音乐',
 };

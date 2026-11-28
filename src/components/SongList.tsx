@@ -1,7 +1,7 @@
 'use client';
 
 import { formatDuration } from '@/lib/api';
-import { PLATFORM_LABELS, type Song } from '@/core/model';
+import type { Song } from '@/core/model';
 import { usePlayer } from './PlayerProvider';
 
 export default function SongList({ songs }: { songs: Song[] }) {
@@ -40,14 +40,13 @@ export default function SongList({ songs }: { songs: Song[] }) {
                 <span className={`block truncate text-[15px] font-medium ${active ? 'text-accent' : 'text-content'}`} title={song.title}>{song.title}</span>
                 <span className="mt-0.5 flex items-center gap-1.5 text-meta text-faint">
                   <span className="truncate sm:hidden">{song.artist || '未知歌手'}</span>
-                  <span className="hidden sm:inline">{PLATFORM_LABELS[song.platform]}</span>
-                  {song.vip === true && <span className="rounded border border-accent/30 bg-accent/10 px-1 text-meta leading-4 text-accent">VIP</span>}
+                  {song.album !== undefined && <span className="hidden truncate sm:inline">{song.album}</span>}
                 </span>
               </span>
             </span>
             <span className="hidden truncate text-meta text-muted sm:block" title={song.artist}>{song.artist || '未知歌手'}</span>
             <span className="hidden truncate text-meta text-faint sm:block" title={song.album}>{song.album ?? '—'}</span>
-            <span className="text-right text-meta tabular-nums text-faint">{formatDuration(song.duration)}</span>
+            <span className="text-right text-meta tabular-nums text-faint">{song.duration > 0 ? formatDuration(song.duration) : '—'}</span>
           </button>
         );
       })}

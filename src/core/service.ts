@@ -57,6 +57,22 @@ export async function search(query: string, type: MediaType, page: number, platf
   });
 
   result[type].failed = failed;
+
+  // 单曲结果跨源去重：同一首在不同源各出现一次会让列表看起来很乱，
+  // 而且用户无从分辨。保留先命中者（插件注册顺序把可直连播的源排在前）。
+  if (type === 'music') {
+    const seen = new Set<string>();
+    const deduped: Song[] = [];
+    for (const song of result.music.data as Song[]) {
+      const key = `${normalizeTitle(song.title)}|${normalizeTitle(song.artist)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(song);
+    }
+    result.music.data = deduped;
+    result.music.total = deduped.length;
+  }
+
   return result;
 }
 
@@ -146,7 +162,9 @@ export async function resolveMedia(
       const match =
         searched.data.find((item: Song) => {
           const sameTitle = title === '' || normalizeTitle(item.title) === title;
-          const sameDuration = song.duration === 0 || Math.abs(item.duration - song.duration) <= 3;
+          // 候选源常拿不到时长（qqmp3 上游不返回），此时不能因时长缺失而否决
+          const sameDuration =
+            song.duration === 0 || item.duration === 0 || Math.abs(item.duration - song.duration) <= 3;
           return sameTitle && sameDuration;
         }) ?? searched.data[0];
       if (match === undefined) continue;

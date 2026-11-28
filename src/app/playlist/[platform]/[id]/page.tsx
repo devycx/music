@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { apiGet } from '@/lib/api';
-import { PLATFORM_LABELS, isPlatform, type Paged, type Playlist, type Song } from '@/core/model';
-import SongList from '@/components/SongList';
+import { isPlatform, type Paged, type Playlist, type Song } from '@/core/model';import SongList from '@/components/SongList';
 
 interface PlaylistResponse {
   playlist?: Playlist;
@@ -63,7 +62,7 @@ export default function PlaylistPage() {
             <h1 className="truncate text-title">{playlist.title}</h1>
             <div className="mt-2 text-meta text-muted">
               {playlist.creator ? `${playlist.creator} · ` : ''}
-              <span className="tabular-nums">{playlist.count ?? 0}</span> 首 · {isPlatform(platform) ? PLATFORM_LABELS[platform] : platform}
+              <span className="tabular-nums">{playlist.count ?? 0}</span> 首
             </div>
           </div>
         </div>
