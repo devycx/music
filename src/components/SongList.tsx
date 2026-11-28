@@ -1,11 +1,20 @@
 'use client';
 
+import { useEffect } from 'react';
 import { formatDuration } from '@/lib/api';
 import type { Song } from '@/core/model';
 import { usePlayer } from './PlayerProvider';
 
 export default function SongList({ songs }: { songs: Song[] }) {
-  const { play, current } = usePlayer();
+  const { play, prefetch, current } = usePlayer();
+
+  // 首屏几首歌提前解析直链：移动端没有 hover，点击前缓存命中即可直接开播
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      for (const song of songs.slice(0, 5)) prefetch(song);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [songs, prefetch]);
 
   if (songs.length === 0) return <div className="py-12 text-center text-body text-faint">暂无歌曲</div>;
 
@@ -20,6 +29,9 @@ export default function SongList({ songs }: { songs: Song[] }) {
           <button
             key={`${song.platform}:${song.id}:${index}`}
             onClick={() => play(song, songs)}
+            onPointerEnter={() => prefetch(song)}
+            onFocus={() => prefetch(song)}
+            onTouchStart={() => prefetch(song)}
             className={`grid min-h-[56px] w-full grid-cols-[2rem_1fr_4rem] items-center gap-3 border-b border-line/40 px-4 py-2 text-left transition-colors duration-150 last:border-b-0 hover:bg-hover sm:grid-cols-[2.5rem_1fr_9rem_8rem_4rem] ${active ? 'bg-accent/[0.07]' : ''}`}
           >
             <span className={`text-meta tabular-nums ${active ? 'text-accent-ink' : 'text-faint'}`}>{String(index + 1).padStart(2, '0')}</span>

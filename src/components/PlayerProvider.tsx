@@ -28,6 +28,8 @@ interface PlayerValue {
   duration: number;
   volume: number;
   play: (song: Song, queue?: Song[]) => void;
+  /** 提前解析播放直链并缓存，点击时可直接开播 */
+  prefetch: (song: Song) => void;
   toggle: () => void;
   next: () => void;
   prev: () => void;
@@ -72,17 +74,43 @@ function mediaArtwork(song: Song): Array<{ src: string; sizes?: string; type?: s
 
 const sourceCache = new Map<string, { data: SourceResponse; at: number }>();
 const SOURCE_TTL = 60_000;
+const inflightSources = new Map<string, Promise<SourceResponse>>();
+const prefetching = new Set<string>();
+
+function cachedSource(song: Song): SourceResponse | undefined {
+  const hit = sourceCache.get(songKey(song));
+  if (hit !== undefined && Date.now() - hit.at < SOURCE_TTL) return hit.data;
+  return undefined;
+}
 
 async function resolveSource(song: Song): Promise<SourceResponse> {
+  const cached = cachedSource(song);
+  if (cached !== undefined) return cached;
   const key = songKey(song);
-  const hit = sourceCache.get(key);
-  if (hit !== undefined && Date.now() - hit.at < SOURCE_TTL) return hit.data;
-  const response = await fetch(`/api/source?${sourceQuery(song)}`, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`解析失败 (${response.status})`);
-  const data = (await response.json()) as SourceResponse;
-  if (typeof data?.url !== 'string' || data.url === '') throw new Error('no-source');
-  sourceCache.set(key, { data, at: Date.now() });
-  return data;
+  const running = inflightSources.get(key);
+  if (running !== undefined) return running;
+  const task = (async () => {
+    const response = await fetch(`/api/source?${sourceQuery(song)}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`解析失败 (${response.status})`);
+    const data = (await response.json()) as SourceResponse;
+    if (typeof data?.url !== 'string' || data.url === '') throw new Error('no-source');
+    sourceCache.set(key, { data, at: Date.now() });
+    return data;
+  })();
+  inflightSources.set(key, task);
+  try {
+    return await task;
+  } finally {
+    inflightSources.delete(key);
+  }
+}
+
+/** 预热：不播放，只把直链解析结果放进缓存；重复调用不会重复发请求 */
+function warmSource(song: Song): void {
+  const key = songKey(song);
+  if (cachedSource(song) !== undefined || prefetching.has(key)) return;
+  prefetching.add(key);
+  void resolveSource(song).catch(() => { /* 预热失败交给真正点击时再试 */ }).finally(() => prefetching.delete(key));
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -136,7 +164,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         retriedRef.current = true;
         directRef.current = false;
         audio.src = proxyUrl(song);
-        audio.load();
         void audio.play().catch(() => { /* 交由下一次 error 处理 */ });
         return;
       }
@@ -230,7 +257,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         directRef.current = false;
         audio.src = proxyUrl(current);
       }
-      audio.load();
       try {
         await audio.play();
       } catch (err: unknown) {
@@ -240,6 +266,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     })();
   }, [current]);
+
+  const prefetch = useCallback((song: Song) => {
+    warmSource(song);
+  }, []);
 
   const play = useCallback((song: Song, nextQueue?: Song[]) => {
     const target = nextQueue ?? [song];
@@ -332,7 +362,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     <PlayerContext.Provider
       value={{
         current, queue, index, playing, loading, error, currentTime, duration, volume,
-        play, toggle, next, prev, seek, setVolume, close,
+        play, prefetch, toggle, next, prev, seek, setVolume, close,
       }}
     >
       {children}

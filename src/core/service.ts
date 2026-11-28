@@ -125,7 +125,21 @@ export async function getLyric(platform: Platform, id: string, hint?: { title?: 
   return wrapper.getLyric(song);
 }
 
-/** 解析播放源：本平台优先，失败则跨平台换源 */
+type MediaHit = { source: MediaSource; from: Platform };
+
+/** 把「没命中」转成 rejection，供 Promise.any 竞速使用 */
+async function firstHit(attempts: Array<Promise<MediaHit | null>>): Promise<MediaHit | null> {
+  if (attempts.length === 0) return null;
+  return Promise.any(
+    attempts.map(async (attempt) => {
+      const hit = await attempt;
+      if (hit === null) throw new Error('miss');
+      return hit;
+    })
+  ).catch(() => null);
+}
+
+/** 解析播放源：本平台优先（短暂优先窗口），同时竞速跨平台换源，谁先出直链用谁 */
 export async function resolveMedia(
   platform: Platform,
   id: string,
@@ -141,13 +155,24 @@ export async function resolveMedia(
   };
 
   const own = wrapperOf(platform);
-  if (own !== null) {
-    const source = await own.getMediaSource(song, quality).catch(() => null);
-    if (source !== null) return { source, from: platform };
+  const ownAttempt: Promise<MediaHit | null> | null = own === null
+    ? null
+    : own.getMediaSource(song, quality)
+        .then((source) => (source === null ? null : { source, from: platform }))
+        .catch(() => null);
+
+  // 本平台有 200ms 优先窗口：能直接出链就不需要惊动其它源
+  if (ownAttempt !== null) {
+    const early = await Promise.race([
+      ownAttempt,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
+    ]);
+    if (early !== null) return early;
   }
 
-  // alternative plugin：按曲名 + 歌手 + 时长匹配可播放的替代源
+  // alternative plugin：按曲名 + 歌手 + 时长匹配可播放的替代源；并行竞速，先成功者胜出
   const title = normalizeTitle(song.title);
+  const attempts: Array<Promise<MediaHit | null>> = ownAttempt === null ? [] : [ownAttempt];
   const candidates: Plugin[] = listPlugins().filter(
     (plugin) =>
       plugin.platform !== platform &&
@@ -156,25 +181,27 @@ export async function resolveMedia(
       (plugin.supportedSearchType === undefined || plugin.supportedSearchType.includes('music'))
   );
   for (const candidate of candidates) {
-    try {
-      const wrapper = new PluginWrapper(candidate);
-      const searched = await wrapper.search(`${song.artist} ${song.title}`.trim(), 1, 'music');
-      const match =
-        searched.data.find((item: Song) => {
-          const sameTitle = title === '' || normalizeTitle(item.title) === title;
-          // 候选源常拿不到时长（qqmp3 上游不返回），此时不能因时长缺失而否决
-          const sameDuration =
-            song.duration === 0 || item.duration === 0 || Math.abs(item.duration - song.duration) <= 3;
-          return sameTitle && sameDuration;
-        }) ?? searched.data[0];
-      if (match === undefined) continue;
-      const source = await wrapper.getMediaSource(match as Song, quality);
-      if (source !== null) return { source, from: candidate.platform };
-    } catch {
-      /* 换源失败，试下一个插件 */
-    }
+    attempts.push((async (): Promise<MediaHit | null> => {
+      try {
+        const wrapper = new PluginWrapper(candidate);
+        const searched = await wrapper.search(`${song.artist} ${song.title}`.trim(), 1, 'music');
+        const match =
+          searched.data.find((item: Song) => {
+            const sameTitle = title === '' || normalizeTitle(item.title) === title;
+            // 候选源常拿不到时长（qqmp3 上游不返回），此时不能因时长缺失而否决
+            const sameDuration =
+              song.duration === 0 || item.duration === 0 || Math.abs(item.duration - song.duration) <= 3;
+            return sameTitle && sameDuration;
+          }) ?? searched.data[0];
+        if (match === undefined) return null;
+        const source = await wrapper.getMediaSource(match as Song, quality);
+        return source === null ? null : { source, from: candidate.platform };
+      } catch {
+        return null;
+      }
+    })());
   }
-  return null;
+  return firstHit(attempts);
 }
 
 export function supportedPlatforms(): Platform[] {

@@ -134,7 +134,7 @@ export async function probeAudioBytes(url: string): Promise<number> {
     const head = await fetch(target.toString(), {
       method: 'HEAD',
       headers: { 'User-Agent': UA },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(1200),
     });
     const length = accept(Number(head.headers.get('content-length') ?? 0));
     if (length > 0) return length;
@@ -145,7 +145,7 @@ export async function probeAudioBytes(url: string): Promise<number> {
   try {
     const response = await fetch(target.toString(), {
       headers: { 'User-Agent': UA, Range: 'bytes=0-1' },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(1200),
     });
     const range = response.headers.get('content-range');
     const fromRange = Number(/\/(\d+)\s*$/.exec(range ?? '')?.[1] ?? 0);
