@@ -130,13 +130,21 @@ type MediaHit = { source: MediaSource; from: Platform };
 /** 把「没命中」转成 rejection，供 Promise.any 竞速使用 */
 async function firstHit(attempts: Array<Promise<MediaHit | null>>): Promise<MediaHit | null> {
   if (attempts.length === 0) return null;
-  return Promise.any(
+  // 需要请求头的源只能走 /api/proxy，而 Workers 出口常被上游 TLS 拒绝（实测 525），
+  // 因此先竞速可直连的源，只有全部失败时才退回去用它。
+  let needsProxy: MediaHit | null = null;
+  const winner = await Promise.any(
     attempts.map(async (attempt) => {
       const hit = await attempt;
       if (hit === null) throw new Error('miss');
+      if (Object.keys(hit.source.headers ?? {}).length > 0) {
+        if (needsProxy === null) needsProxy = hit;
+        throw new Error('needs-proxy');
+      }
       return hit;
     })
   ).catch(() => null);
+  return winner ?? needsProxy;
 }
 
 /** 解析播放源：本平台优先（短暂优先窗口），同时竞速跨平台换源，谁先出直链用谁 */
@@ -167,7 +175,8 @@ export async function resolveMedia(
       ownAttempt,
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
     ]);
-    if (early !== null) return early;
+    // 只有无需请求头（浏览器可直连）的结果才立刻返回；需要头的留给兜底
+    if (early !== null && Object.keys(early.source.headers ?? {}).length === 0) return early;
   }
 
   // alternative plugin：按曲名 + 歌手 + 时长匹配可播放的替代源；并行竞速，先成功者胜出
